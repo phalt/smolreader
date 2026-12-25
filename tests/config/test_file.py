@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from smolreader.config.file import Config, ConfigError, load
+from smolreader.config.mascot import MascotConfig
 
 
 def write(folder: Path, text: str) -> Path:
@@ -23,17 +24,19 @@ def test_finds_your_home_folder(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("text", "message"),
     [
-        ("", "No vault"),
-        ('folder = "Reading"', "No vault"),
         ("vault = ", "Cannot read"),
-        ("vault = 3", "vault must be text"),
-        ('vault = ""', "vault must be text"),
+        ("vault = 3", "'vault' must be a string"),
+        ('vault = ""', "'vault' must not be empty"),
         ('vault = "notes"', "vault must be a full path: notes"),
         ('vault = "~no-such-user/notes"', "vault must be a full path"),
-        ('vault = "/notes"\nfolder = ["a"]', "folder must be text"),
+        ('vault = "/notes"\nfolder = ["a"]', "'folder' must be a string"),
         ('vault = "/notes"\nfolder = "../other"', "folder must be inside the vault: ../other"),
         ('vault = "/notes"\nfolder = "/other"', "folder must be inside the vault: /other"),
-        ('vault = "/notes"\nvalut = "/notes"\nfoldr = "a"', "Unknown key in .*: foldr, valut"),
+        ('vault = "/notes"\nvalut = "/notes"\nfoldr = "a"', "config.toml: unknown keys: foldr, valut"),
+        ('theme = ""', "'theme' must not be empty"),
+        ('mascot = "cat"', r"\[mascot\]: expected a table"),
+        ('[mascot]\nbody = "dog"', r"config.toml \[mascot\]: 'body' must be one of blob, cat, octopus"),
+        ("[mascot]\nhat = 1", r"config.toml \[mascot\]: unknown keys: hat"),
     ],
 )
 def test_a_mistake_gives_one_clear_line(tmp_path, text, message):
@@ -42,9 +45,13 @@ def test_a_mistake_gives_one_clear_line(tmp_path, text, message):
     assert "\n" not in str(error.value)
 
 
-def test_no_config_file(tmp_path):
-    with pytest.raises(ConfigError, match="No config file: .*config.toml"):
-        load(tmp_path)
+def test_no_config_file_gives_the_defaults(tmp_path):
+    assert load(tmp_path) == Config(None, "Reading", "catppuccin-mocha", MascotConfig())
+
+
+def test_reads_the_theme_and_the_mascot(tmp_path):
+    config = load(write(tmp_path, 'theme = "my-theme"\n[mascot]\nbody = "cat"\nanimate = false'))
+    assert config == Config(theme="my-theme", mascot=MascotConfig(body="cat", animate=False))
 
 
 def test_a_file_that_is_not_text(tmp_path):
