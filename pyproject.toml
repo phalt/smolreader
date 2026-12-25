@@ -48,5 +48,6 @@ source_modules = ["smolreader"]
 forbidden_modules = ["httpx", "jinja2", "markdown_it", "pydefuddle"]
 ignore_imports = [
     "smolreader.blocks -> markdown_it",
+    "smolreader.extract -> pydefuddle",
     "smolreader.fetch -> httpx",
 ]
