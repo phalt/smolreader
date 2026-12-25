@@ -4,6 +4,7 @@ The positions of a highlight count in `Prose.text`. It has no Markdown marks, no
 positions do not change with the size of the terminal.
 """
 
+import html
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -11,6 +12,7 @@ from typing import Literal
 from urllib.parse import urljoin
 
 from smolreader.blocks import Kind, Token, with_tokens
+from smolreader.text import clean_text
 from smolreader.urls import is_web_url
 
 Look = Literal["bold", "italic", "strike", "code", "image", "link"]
@@ -21,12 +23,14 @@ BAR = "│ "
 
 _LOOKS: dict[str, Look] = {"strong": "bold", "em": "italic", "s": "strike", "link": "link"}
 _TAG = re.compile(r"<!--.*?-->|<[^>]*>", re.DOTALL)
+_LINE_END = re.compile(r"</(?:tr|p|li|h[1-6]|div|figcaption|summary)\s*>|<br\b[^>]*>", re.IGNORECASE)
+_CELL_END = re.compile(r"</t[dh]\s*>", re.IGNORECASE)
 _SRC = re.compile(r"""<(?:iframe|video|audio|source|embed)\b[^>]*?\bsrc\s*=\s*["']?([^"'\s>]+)""", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
 class Span:
-    """`url` is the full address of a link."""
+    """`url` is the full address of a link or an image."""
 
     start: int
     end: int
@@ -54,6 +58,11 @@ class Prose:
     text: str
     lines: tuple[Line, ...]
     spans: tuple[Span, ...] = ()
+
+
+def _clean(text: str) -> str:
+    """The parser turns `&#10;` in the text of a page into a line break, after `extract.py` removed the others."""
+    return clean_text(re.sub(r"[\t\r\n]", " ", text))
 
 
 def to_prose(markdown: str, url: str) -> list[Prose]:
@@ -157,10 +166,12 @@ class _Walk:
         return start, len(self._text)
 
     def _html(self, source: str) -> None:
-        text = " ".join(_TAG.sub(" ", source).split())
-        if text:
-            self._add([self._write(text)])
-        elif (found := _SRC.search(source)) and (url := self._address(found[1])):
+        lines = [_CELL_END.sub(" | ", line) for line in _LINE_END.split(source)]
+        texts = [" ".join(_clean(html.unescape(_TAG.sub(" ", line))).split()).strip("| ") for line in lines]
+        if any(texts):
+            for text in filter(None, texts):
+                self._add([self._write(text)])
+        elif url := self._embedded(source):
             start, end = self._write(f"[embed: {url}]")
             self._spans.append(Span(start, end, "link", url))
             self._add([(start, end)])
@@ -177,13 +188,14 @@ class _Walk:
             at = len(self._text)
             match token.type:
                 case "text":
-                    self._text += token.content.replace("\t", " ")
+                    self._text += _clean(token.content)
                 case "code_inline":
-                    self._text += token.content
+                    self._text += _clean(token.content)
                     self._spans.append(Span(at, len(self._text), "code"))
                 case "image":
-                    self._text += f"[image: {token.content}]" if token.content else "[image]"
-                    self._spans.append(Span(at, len(self._text), "image"))
+                    alt = _clean("".join(child.content for child in token.children or [])).strip()
+                    self._text += f"[image: {alt}]" if alt else "[image]"
+                    self._spans.append(Span(at, len(self._text), "image", self._address(str(token.attrs["src"]))))
                 case "softbreak":
                     self._text += " "
                 case "hardbreak" | "html_inline" if token.type == "hardbreak" or token.content.startswith("<br"):
@@ -193,12 +205,19 @@ class _Walk:
                         lines.append((start, at))
                         self._text += "\n"
                         start = at + 1
+                case "html_inline" if url := self._embedded(token.content):
+                    self._text += f"[embed: {url}]"
+                    self._spans.append(Span(at, len(self._text), "link", url))
                 case _ if token.nesting == 1:
                     opened.append((name, at, self._address(str(token.attrs.get("href", "")))))
                 case _ if token.nesting == -1 and opened:
                     _, begin, url = opened.pop()
                     self._spans.append(Span(begin, at, _LOOKS[name], url))
         return [*lines, (start, len(self._text))]
+
+    def _embedded(self, source: str) -> str:
+        found = _SRC.search(source)
+        return self._address(html.unescape(found[1])) if found else ""
 
     def _address(self, href: str) -> str:
         if not href:

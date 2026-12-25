@@ -9,7 +9,7 @@ from rich.style import Style
 from rich.text import Text
 from textual.binding import Binding
 from textual.events import Resize
-from textual.geometry import Size
+from textual.geometry import Offset, Size
 from textual.scroll_view import ScrollView
 from textual.selection import Selection
 from textual.strip import Strip
@@ -46,7 +46,8 @@ class ArticleView(ScrollView, can_focus=True):
         super().__init__()
         self._proses: Sequence[Prose] = ()
         self._highlights: Mapping[int, Sequence[Highlight]] = {}
-        self._rows: list[tuple[int, Row]] = []
+        self._rows: list[tuple[int, Row, int]] = []
+        """The index of the block, the row, and the position in the text where the row starts."""
         self._first_row: list[int] = []
         self._strips: dict[int, Strip] = {}
         self._texts: dict[int, Text] = {}
@@ -64,11 +65,10 @@ class ArticleView(ScrollView, can_focus=True):
         """The line that you read stays at the top when the width changes."""
         top = self._rows[min(self.scroll_offset.y, len(self._rows) - 1)] if self._rows else None
         self._lay_out()
-        if top is not None and self.scroll_offset.y:
-            index, row = top
-            start = row.pieces[0].start if row.pieces else 0
+        if top is not None and self.scroll_offset.y and self._rows:
+            index, _, start = top
             rows = islice(enumerate(self._rows), self._first_row[index], None)
-            at = (y for y, (i, r) in rows if i > index or (r.pieces and r.pieces[0].end >= start))
+            at = (y for y, (i, r, _) in rows if i > index or (r.pieces and r.pieces[0].end >= start))
             self.scroll_to(y=next(at, 0), animate=False)
 
     def _lay_out(self) -> None:
@@ -77,10 +77,15 @@ class ArticleView(ScrollView, can_focus=True):
         if width > 0:
             for index, prose in enumerate(self._proses):
                 if self._rows and prose.kind != "note" and self._proses[index - 1].kind != "label":
-                    self._rows.append((index, Row("")))
+                    # Textual selects one character more than the end, so the row is the end of the block above it.
+                    self._rows.append((index - 1, Row(""), len(self._proses[index - 1].text)))
                 self._first_row.append(len(self._rows))
                 rows = [Row("─" * width)] if prose.kind == "rule" else to_rows(prose, width)
-                self._rows += [(index, row) for row in rows]
+                at = 0
+                for row in rows:
+                    at = row.pieces[0].start if row.pieces else at
+                    self._rows.append((index, row, at))
+                    at = row.pieces[-1].end if row.pieces else at
         self.virtual_size = Size(self.scrollable_content_region.width, len(self._rows))
         self._forget()
 
@@ -108,24 +113,26 @@ class ArticleView(ScrollView, can_focus=True):
         y += self.scroll_offset.y
         width = self.scrollable_content_region.width
         if y >= len(self._rows):
-            return Strip.blank(width, self.rich_style)
+            end = Offset(len(self._proses[-1].text), len(self._proses) - 1) if self._proses else None
+            return Strip([_no_text(end), *Strip.blank(width, self.rich_style)])
         if y not in self._strips:
             self._strips[y] = self._strip(*self._rows[y]).extend_cell_length(width, self.rich_style)
         return self._strips[y]
 
-    def _strip(self, index: int, row: Row) -> Strip:
+    def _strip(self, index: int, row: Row, at: int) -> Strip:
         text = self._text(index)
-        parts = [Strip([Segment(row.prefix, self.rich_style + _prefix_style(self._proses[index].kind))])]
+        parts = [*_beside(row.prefix, self.rich_style + _prefix_style(self._proses[index].kind), Offset(at, index))]
         x = cell_len(row.prefix)
         for piece in row.pieces:
             if piece.x > x:
-                parts.append(Strip([Segment(" " * (piece.x - x), self.rich_style)]))
+                parts += _beside(" " * (piece.x - x), self.rich_style, Offset(at, index))
             content = text[piece.start : piece.end]
             content.end = ""
             strip = Strip(content.render(self.app.console), content.cell_len)
-            parts.append(strip.apply_offsets(piece.start, index))
+            parts += strip.apply_offsets(piece.start, index)
             x = piece.x + strip.cell_length
-        return Strip.join(parts)
+            at = piece.end
+        return Strip(parts)
 
     def _text(self, index: int) -> Text:
         if index not in self._texts:
@@ -154,6 +161,17 @@ class ArticleView(ScrollView, can_focus=True):
 
     def action_end(self, last: bool) -> None:
         self.scroll_to(y=self.max_scroll_y if last else 0, animate=False)
+
+
+def _no_text(offset: Offset | None) -> Segment:
+    """Gives a position to a row, for a mouse that is not on its text. Without one, Textual selects to the end."""
+    return Segment("", Style.from_meta({"offset": offset}) if offset else Style.null())
+
+
+def _beside(text: str, style: Style, offset: Offset) -> list[Segment]:
+    """A bullet or a gap. The mouse gives the same position in each cell of it, because it is not in the article."""
+    style += Style.from_meta({"offset": offset})
+    return [*(Segment(char, style) for char in text), _no_text(offset)]
 
 
 def _prefix_style(kind: str) -> Style:
@@ -189,6 +207,6 @@ def _look(look: Look, url: str) -> Style:
         case "code":
             return Style(color=colors.accent_light)
         case "image":
-            return Style(color=colors.dim)
+            return Style(color=colors.dim, link=url or None)
         case "link":
             return Style(underline=True, link=url or None)

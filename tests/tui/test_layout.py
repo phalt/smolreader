@@ -1,3 +1,5 @@
+import time
+
 import pytest
 from rich.cells import cell_len
 
@@ -43,6 +45,12 @@ def test_every_word_is_on_the_screen_and_no_row_is_too_wide(width: int):
         for row in rows:
             assert cell_len(row.prefix) <= width
             assert all(piece.x + cell_len(prose.text[piece.start : piece.end]) <= width for piece in row.pieces)
+
+
+def test_a_very_long_word_is_not_slow():
+    start = time.monotonic()
+    assert len(drawn("x" * 200_000, 80)) == 2500
+    assert time.monotonic() - start < 2
 
 
 def test_a_table_with_more_columns_than_the_screen_has_cells_shows_one_cell_on_each_line():

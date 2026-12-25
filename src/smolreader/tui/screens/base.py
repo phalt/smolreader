@@ -60,7 +60,8 @@ class ArticleKeys(Screen[None]):
 
     def action_later(self) -> None:
         if entry := self.entry:
-            later = entry.key not in self.reader.events.read().later
+            marks = self.reader.events.read()
+            later = marks.main_key(entry.key) not in marks.later
             self.reader.events.mark("later", entry.key, later, self.reader.now())
             self.main.say("Added to Later" if later else "Removed from Later")
             self.changed()
@@ -68,8 +69,11 @@ class ArticleKeys(Screen[None]):
     def action_edit(self) -> None:
         if not (entry := self.entry):
             return
-        path = self.reader.saved_path(entry.url)
-        editor = shlex.split(os.environ.get("VISUAL") or os.environ.get("EDITOR") or "")
+        path = self.reader.saved_path(entry)
+        try:
+            editor = shlex.split(os.environ.get("VISUAL") or os.environ.get("EDITOR") or "")
+        except ValueError:
+            editor = []
         if path is None:
             self.main.say("Not saved")
         elif not path.is_file():

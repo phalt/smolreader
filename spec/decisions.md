@@ -175,7 +175,7 @@ Amends §5.8, D9.
 
 ## D20. How the screens work (Default, 2026-12-25)
 
-Amends §5.6, §6, D5, D15.
+Amends §5.6, §6, D5, D7, D15.
 
 - `Left` goes to the sites and `Right` goes to the articles. `Tab` does both.
 - The footer shows `l: later` where the mock shows `a: add site`. R6 adds `a`, and the footer must still fit in 80 columns.
@@ -184,7 +184,10 @@ Amends §5.6, §6, D5, D15.
 - A line of an article has at most 80 cells, also on a wide screen.
 - A table that is too wide wraps its cells. A table that has too many columns shows one cell on each line.
 - The positions of a highlight count in `Prose.text`: the text of a block with no Markdown marks, no bullets and no line wraps. A mouse selection in `ArticleView` gives the same positions. R5 must use them.
-- Quit does not wait for a slow site. It waits only while a save writes the file.
+- Quit does not wait for a slow site. When a save did not end, the terminal shows `Saving: <title>` and the app waits for it, for 30 seconds at most. `Ctrl+C` stops the wait.
+- A file that you moved or deleted in the vault does not bring its article back to Notes. Only a new highlight or a new note does.
+- While the app loads a list, no key acts on the articles of the list before it.
+- A new list does not move the cursor from its article. After the start, the cursor stays at the top until you move it, so that you see the new articles.
 - The tests run in parallel with `pytest-xdist`, a new development dependency, so `make check` stays one command (D5).
 
 | Key delay in a cloud session | Keys | Median | Worst |

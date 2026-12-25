@@ -41,18 +41,18 @@ def wrap(text: str, start: int, end: int, width: int) -> list[tuple[int, int]]:
     parts = []
     line, last = start, start
     for word in _WORD.finditer(text, start, end):
-        if last > line and cell_len(text[line : word.end()]) > width:
+        if last > line and _fits(text, line, word.end(), width) < word.end():
             parts.append((line, last))
             line = word.start()
         last = word.end()
-        while cell_len(text[line:last]) > width:
-            cut = _fits(text, line, last, width)
+        while (cut := _fits(text, line, last, width)) < last:
             parts.append((line, cut))
             line = cut
     return [*parts, (line, last)]
 
 
 def _fits(text: str, start: int, end: int, width: int) -> int:
+    """The end of the part that fits, at least one character. It never measures more than one row."""
     used, at = 0, start
     while at < end and used + (size := cell_len(text[at])) <= width:
         used += size

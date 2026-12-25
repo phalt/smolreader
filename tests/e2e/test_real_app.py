@@ -3,6 +3,7 @@
 These tests read the screen, not the state of a widget.
 """
 
+import os
 import time
 from pathlib import Path
 
@@ -127,6 +128,27 @@ def test_a_slow_site_does_not_stop_reading_or_the_exit(home: Path, web: Web):
         term.press("ctrl+q")
         term.process.wait(5)
         assert time.monotonic() - begin < 2
+
+
+def test_a_save_ends_after_you_quit(home: Path, web: Web):
+    with start(home) as term:
+        ready(term)
+        os.write(term.master, b"sq")
+        assert term.process.wait(10) == 0
+        term.settle(0.5, 1)
+        assert "Saving: " + FIRST in term.text()
+        assert "Traceback" not in term.text()
+    assert len(list(home.glob("Documents/**/*.md"))) == 1
+
+
+def test_a_save_that_fails_after_you_quit_says_so(home: Path, web: Web):
+    web.articles["/2"] = "Members only."
+    with start(home) as term:
+        ready(term)
+        os.write(term.master, b"sq")
+        assert term.process.wait(10) == 1
+        term.settle(0.5, 1)
+        assert "Not saved: " + FIRST in term.text()
 
 
 def test_a_page_with_no_article_says_why(home: Path, web: Web):

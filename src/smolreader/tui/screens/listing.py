@@ -55,7 +55,8 @@ class ListScreen(ArticleKeys):
         self.loading_list = self.load_again = False
         self.refreshing = self.nothing_new = self.cheering = False
         self.saving = 0
-        self.known: set[str] = set()
+        self.touched = False
+        """Whether you moved the cursor or opened an article."""
 
     def compose(self) -> ComposeResult:
         yield Static(classes="bar", id="title")
@@ -96,7 +97,8 @@ class ListScreen(ArticleKeys):
 
     @property
     def entry(self) -> Entry | None:
-        return self.articles.current
+        """None while the list of another place shows, and while the cursor is in the sidebar."""
+        return self.articles.current if self.shown == self.place and not self.sidebar.has_focus else None
 
     def changed(self) -> None:
         self._load()
@@ -108,10 +110,9 @@ class ListScreen(ArticleKeys):
             return
         self.loading_list, self.load_again = True, False
         place = self.place
-        failed = self.reader.errors
-        self.main.in_background(lambda: (self.reader.listing(place), failed()), lambda got: self._loaded(place, *got))
+        self.main.in_background(lambda: self.reader.listing(place), lambda listing: self._loaded(place, listing))
 
-    def _loaded(self, place: Place, listing: Listing, failed: dict[str, str]) -> None:
+    def _loaded(self, place: Place, listing: Listing) -> None:
         self.loading_list = False
         if self.load_again:
             self._load()
@@ -119,19 +120,22 @@ class ListScreen(ArticleKeys):
             return
         same_place, self.shown = place == self.shown, place
         self.listing = listing
-        self.sidebar.failed = failed
+        self.sidebar.failed = listing.errors
         self.sidebar.refresh()
         self._draw(keep_cursor=same_place)
 
     def _draw(self, keep_cursor: bool = True) -> None:
-        """The cursor stays on its article. When that one leaves, the cursor goes to the next one."""
+        """The cursor stays on its article. When that one leaves, the cursor goes to the next one. After the start, it
+        stays at the top until you move it, so that you see the new articles.
+        """
         entries = [entry for entry in self.listing.entries if self.filter.casefold() in entry.title.casefold()]
         before, cursor = self.articles.current, self.articles.cursor
         if not keep_cursor:
             cursor = 0
-        elif before and cursor:
-            keys = [entry.key for entry in entries]
-            cursor = keys.index(before.key) if before.key in keys else cursor
+        elif before and self.touched:
+            rows = [(entry.key, entry.draft) for entry in entries]
+            row = before.key, before.draft
+            cursor = rows.index(row) if row in rows else cursor
         self.articles.now = self.reader.now()
         self.articles.empty = "" if self.shown is None else "No sites" if not self.reader.sites else "No articles"
         self.articles.show(entries, cursor)
@@ -147,8 +151,8 @@ class ListScreen(ArticleKeys):
             parts.append(f"updated {_clock(self.listing.updated, self.reader.now())}")
         text = Text("smolreader   ", f"bold {colors.accent}")
         text.append(", ".join(parts), f"not bold {colors.dim}")
-        if self.listing.error:
-            text.append(f"   {self.listing.error}", f"not bold {colors.rec}")
+        if error := self.listing.errors.get(self.place.site_id):
+            text.append(f"   {error}", f"not bold {colors.rec}")
         text.no_wrap = True
         self.query_one("#title", Static).update(text)
         self._draw_keys()
@@ -162,10 +166,15 @@ class ListScreen(ArticleKeys):
 
     def on_picker_moved(self, event: Picker.Moved) -> None:
         if event.picker is self.sidebar:
-            self.filter = ""
+            self._empty_find()
             self._load()
+        else:
+            self.touched = True
 
     def on_picker_chosen(self, event: Picker.Chosen) -> None:
+        self.touched = True
+        if self.app.screen is not self:
+            return  # The second Enter of two fast ones.
         if event.picker is self.sidebar:
             self.articles.focus()
         elif entry := self.entry:
@@ -178,6 +187,7 @@ class ListScreen(ArticleKeys):
         self.articles.focus()
 
     def action_hide(self) -> None:
+        self.touched = True
         if (entry := self.entry) and self.place.kind not in ("notes", "saved"):
             self.reader.events.mark("hidden", entry.key, True, self.reader.now())
             self._load()
@@ -185,6 +195,7 @@ class ListScreen(ArticleKeys):
     # Find
 
     def action_find(self) -> None:
+        self.touched = True
         self.add_class("finding")
         self.query_one(Input).focus()
 
@@ -197,10 +208,14 @@ class ListScreen(ArticleKeys):
         self.articles.focus()
 
     def action_clear(self) -> None:
-        self.query_one(Input).value = ""
-        self.filter = ""
+        self._empty_find()
         self.on_input_submitted()
         self._draw()
+
+    def _empty_find(self) -> None:
+        self.filter = ""
+        with self.prevent(Input.Changed):
+            self.query_one(Input).value = ""
 
     # Refresh and save
 
@@ -237,7 +252,7 @@ class ListScreen(ArticleKeys):
         if entry := self.entry:
             self.saving += 1
             self._set_mood()
-            self.main.save(entry.url, self._saved)
+            self.main.save(entry, self._saved)
 
     def _saved(self, result: Path | str) -> None:
         self.saving -= 1

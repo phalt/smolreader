@@ -1,7 +1,7 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
 import threading
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
@@ -19,7 +19,7 @@ from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
 from smolreader.store.events import EventLog, Marks
 from smolreader.store.saves import Saves
-from smolreader.store.snapshots import SnapshotStore
+from smolreader.store.snapshots import Snapshot, SnapshotStore
 from smolreader.urls import url_key
 from smolreader.writer import Writer
 
@@ -107,57 +107,60 @@ class Reader:
         return [lists.ALL, lists.LATER, lists.NOTES, lists.SAVED, *sites]
 
     def listing(self, place: Place) -> Listing:
-        marks = self.events.read()
-        if place.kind == "site":
-            snapshot = self._snapshots.read(place.site_id)
-            entries = [lists.from_story(s, marks, self.sites, place.site_id) for s in self.site_stories(place.site_id)]
-            return Listing(tuple(entries), snapshot.checked_at, snapshot.error)
-        if place.kind == "notes":
-            return Listing(tuple(self._notes(marks)))
-        if place.kind == "saved":
-            return Listing(tuple(self._saved(marks)))
-        stories = self.all_stories() if place.kind == "all" else self._later(marks)
-        checked = [self._snapshots.read(site.id).checked_at for site in self.sites]
-        entries = [lists.from_story(story, marks, self.sites) for story in stories]
-        return Listing(tuple(entries), max(filter(None, checked), default=None))
+        marks, snapshots = self.events.read(), self._read_snapshots()
+        stories = _merged(snapshots, marks)
+        by_key = {story.key: story for story in stories}
+        checked = [snapshot.checked_at for snapshot in snapshots.values() if snapshot.checked_at]
+        updated = max(checked, default=None)
+        match place.kind:
+            case "all":
+                entries = [lists.from_story(s, marks, self.sites) for s in rank.balanced(stories, self.now())]
+            case "later":
+                later = sorted((s for s in stories if s.key in marks.later), key=rank.posted_at, reverse=True)
+                entries = [lists.from_story(story, marks, self.sites) for story in later]
+            case "site":
+                snapshot = snapshots[place.site_id]
+                updated = snapshot.checked_at
+                found = lists.of_site(snapshot, by_key, marks, self.now())
+                entries = [lists.from_story(story, marks, self.sites, place.site_id) for story in found]
+            case "notes":
+                updated = None
+                last = {record.key: record for record in lists.last_saves(self._saves.records())}
+                drafts = [d for d in self.drafts.with_notes() if lists.has_unsaved_notes(d, last.get(d.article.key))]
+                entries = [lists.from_draft(draft, by_key, marks, self.sites) for draft in drafts]
+            case "saved":
+                updated = None
+                saves = [(self.drafts.load(r.key), r.saved) for r in lists.last_saves(self._saves.records())]
+                entries = [lists.from_draft(d, by_key, marks, self.sites, day) for d, day in saves if d]
+        return Listing(tuple(entries), updated, _errors(snapshots))
 
-    def _later(self, marks: Marks) -> list[Story]:
-        later = [story for story in self._stories() if story.key in marks.later]
-        return sorted(later, key=rank.posted_at, reverse=True)
-
-    def _notes(self, marks: Marks) -> Iterator[Entry]:
-        stories, records = self._by_key(), self._saves.records()
-        for draft in self.drafts.with_notes():
-            if lists.has_unsaved_notes(draft, records, _read):
-                yield lists.from_draft(draft, stories, marks, self.sites)
-
-    def _saved(self, marks: Marks) -> Iterator[Entry]:
-        stories = self._by_key()
-        for record in lists.last_saves(self._saves.records()):
-            if draft := self.drafts.load(record.key):
-                yield lists.from_draft(draft, stories, marks, self.sites, record.saved)
-
-    def saved_path(self, url: str) -> Path | None:
-        """Where the last save put the article. You can move or delete that file."""
-        keys = {draft.article.key for draft in self._drafts_of(url_key(url))}
-        return next((r.path for r in lists.last_saves(self._saves.records()) if r.key in keys), None)
+    def saved_path(self, entry: Entry) -> Path | None:
+        """Where the last save put the article. None when another article has that name now."""
+        records = self._saves.records()
+        owners = {record.path: record.key for record in records}
+        keys = {entry.draft} if entry.draft else {draft.article.key for draft in self._drafts_of(url_key(entry.url))}
+        last = next((record for record in lists.last_saves(records) if record.key in keys), None)
+        return last.path if last and owners[last.path] == last.key else None
 
     def errors(self) -> dict[str, str]:
         """Why the last refresh of a site failed, by site ID."""
-        found = {site.id: self._snapshots.read(site.id).error for site in self.sites}
-        return {site_id: error for site_id, error in found.items() if error}
+        return _errors(self._read_snapshots())
 
     def all_stories(self) -> list[Story]:
         return rank.balanced(self._stories(), self.now())
 
     def site_stories(self, site_id: str) -> list[Story]:
-        """The order of the site, then the stories of the last 14 days that left it, newest first."""
-        snapshot, marks, now = self._snapshots.read(site_id), self.events.read(), self.now()
-        recent = [sighting for sighting in snapshot.gone if now - sighting.posted_at <= rank.MAX_AGE]
-        gone = sorted(recent, key=lambda sighting: sighting.posted_at, reverse=True)
-        stories = self._by_key()
-        keys = dict.fromkeys(marks.main_key(sighting.key) for sighting in (*snapshot.live, *gone))
-        return [stories[key] for key in keys if key in stories]
+        marks, snapshots = self.events.read(), self._read_snapshots()
+        stories = {story.key: story for story in _merged(snapshots, marks)}
+        return lists.of_site(snapshots[site_id], stories, marks, self.now())
+
+    def open(self, entry: Entry, cancel: threading.Event | None = None) -> Extraction:
+        """The draft of the row, or else what `read` gives. The address of a draft can be one that opens no draft,
+        because a page can redirect to an address that it shares with other pages.
+        """
+        if entry.draft and (draft := self.drafts.load(entry.draft)):
+            return draft.article
+        return self.read(entry.url, cancel)
 
     def read(self, url: str, cancel: threading.Event | None = None) -> Extraction:
         """Gets the page only when there is no draft. `url` must pass `is_web_url`. Raises Cancelled when you set
@@ -237,20 +240,20 @@ class Reader:
         sightings = story.sightings if story else ()
         return [Link(names[s.site_id], s.discussion_url) for s in sightings if s.discussion_url]
 
-    def _by_key(self) -> dict[UrlKey, Story]:
-        return {story.key: story for story in self._stories()}
+    def _read_snapshots(self) -> dict[str, Snapshot]:
+        return {site.id: self._snapshots.read(site.id) for site in self.sites}
 
     def _stories(self) -> list[Story]:
-        snapshots = [self._snapshots.read(site.id) for site in self.sites]
-        return rank.merge((s for snapshot in snapshots for s in (*snapshot.live, *snapshot.gone)), self.events.read())
+        return _merged(self._read_snapshots(), self.events.read())
+
+
+def _merged(snapshots: Mapping[str, Snapshot], marks: Marks) -> list[Story]:
+    return rank.merge((s for snapshot in snapshots.values() for s in (*snapshot.live, *snapshot.gone)), marks)
+
+
+def _errors(snapshots: Mapping[str, Snapshot]) -> dict[str, str]:
+    return {site_id: snapshot.error for site_id, snapshot in snapshots.items() if snapshot.error}
 
 
 def _starts_the_same(first: Article, second: Article) -> bool:
     return (first.title, first.markdown[:SAME_START]) == (second.title, second.markdown[:SAME_START])
-
-
-def _read(path: Path) -> bytes | None:
-    try:
-        return path.read_bytes()
-    except OSError:
-        return None

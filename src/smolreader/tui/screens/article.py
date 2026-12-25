@@ -97,11 +97,15 @@ class ArticleScreen(ArticleKeys):
         self.set_interval(FRAME_S, self._advance)
         self.main.in_background(self._read, self._show)
 
+    def on_unmount(self) -> None:
+        """You can also quit."""
+        self.cancel.set()
+
     def on_resize(self) -> None:
         self._draw_title()
 
     def _read(self) -> Page | NoArticle:
-        found = self.reader.read(self._entry.url, self.cancel)
+        found = self.reader.open(self._entry, self.cancel)
         if isinstance(found, NoArticle):
             return found
         draft = self.reader.drafts.load(found.key)
@@ -162,7 +166,7 @@ class ArticleScreen(ArticleKeys):
 
     def action_save(self) -> None:
         if self.page:
-            self.main.save(self._entry.url, self._saved)
+            self.main.save(self._entry, self._saved)
 
     def _saved(self, result: Path | str) -> None:
         if isinstance(result, Path) and self.is_attached:

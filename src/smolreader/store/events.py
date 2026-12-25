@@ -43,16 +43,21 @@ class EventLog:
             append_json_line(self.path, {"type": "same_as", "key": key, "main": main, "at": now.isoformat()})
 
     def read(self) -> Marks:
-        marks: dict[object, set[UrlKey]] = {"opened": set(), "hidden": set(), "later": set()}
+        marks: dict[object, dict[UrlKey, bool]] = {"opened": {}, "hidden": {}, "later": {}}
         same_as: dict[UrlKey, UrlKey] = {}
         for record in read_json_lines(self.path):
             match record:
                 case {"type": "same_as", "key": str(key), "main": str(main)}:
                     same_as[UrlKey(key)] = UrlKey(main)
-                case {"type": "opened" | "hidden" | "later" as mark, "key": str(key), "on": True}:
-                    marks[mark].add(UrlKey(key))
-                case {"type": "opened" | "hidden" | "later" as mark, "key": str(key), "on": False}:
-                    marks[mark].discard(UrlKey(key))
+                case {"type": "opened" | "hidden" | "later" as mark, "key": str(key), "on": bool(on)}:
+                    marks[mark].pop(UrlKey(key), None)  # The last event goes to the end.
+                    marks[mark][UrlKey(key)] = on
         found = Marks(same_as=same_as)
-        opened, hidden, later = (frozenset(map(found.main_key, marks[m])) for m in ("opened", "hidden", "later"))
+        opened, hidden, later = (_marked(marks[mark], found) for mark in ("opened", "hidden", "later"))
         return Marks(opened, hidden, later, same_as)
+
+
+def _marked(events: dict[UrlKey, bool], marks: Marks) -> frozenset[UrlKey]:
+    """The last event wins, also when two addresses became one story after the first event."""
+    last = {marks.main_key(key): on for key, on in events.items()}
+    return frozenset(key for key, on in last.items() if on)

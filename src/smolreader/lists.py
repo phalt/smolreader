@@ -1,16 +1,16 @@
 """The rows of the sidebar and of each list."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date, datetime
-from pathlib import Path
 from typing import Literal
 
 from smolreader.model import Site, Story, UrlKey
-from smolreader.rank import posted_at
+from smolreader.rank import MAX_AGE, posted_at
 from smolreader.store.drafts import Draft
 from smolreader.store.events import Marks
-from smolreader.store.saves import Claimed, Contents, NoFile, SaveRecord, file_state
+from smolreader.store.saves import Contents, SaveRecord
+from smolreader.store.snapshots import Snapshot
 
 
 @dataclass(frozen=True)
@@ -32,7 +32,9 @@ ALL, LATER, NOTES, SAVED = (
 
 @dataclass(frozen=True)
 class Entry:
-    """One row of a list. `when` is the time of the post, or the day of the save. A saved article can have no time."""
+    """One row of a list. `when` is the time of the post, or the day of the save. It is None when the article left its
+    sites. `draft` is the key of the draft that the row is about.
+    """
 
     key: UrlKey
     url: str
@@ -41,15 +43,18 @@ class Entry:
     when: datetime | date | None
     discussion_url: str | None
     opened: bool
+    draft: UrlKey | None = None
 
 
 @dataclass(frozen=True)
 class Listing:
-    """`updated` is the time of the last request to the sites in this list. `error` is why the last one failed."""
+    """`updated` is the time of the last request to the sites in this list. `errors` is why the last request to a site
+    failed, by site ID, for all sites.
+    """
 
-    entries: tuple[Entry, ...]
+    entries: tuple[Entry, ...] = ()
     updated: datetime | None = None
-    error: str | None = None
+    errors: Mapping[str, str] = field(default_factory=dict)
 
 
 def tags(story: Story, sites: Iterable[Site]) -> str:
@@ -86,6 +91,7 @@ def from_draft(
         when=saved or (posted_at(story) if story else None),
         discussion_url=draft.links[0].url if draft.links else None,
         opened=key in marks.opened,
+        draft=article.key,
     )
 
 
@@ -99,12 +105,18 @@ def last_saves(records: Iterable[SaveRecord]) -> list[SaveRecord]:
     return list(reversed(last.values()))
 
 
-def has_unsaved_notes(draft: Draft, records: Sequence[SaveRecord], read: Callable[[Path], bytes | None]) -> bool:
-    """Whether the draft has a highlight or a note that is not in the vault."""
+def has_unsaved_notes(draft: Draft, last_save: SaveRecord | None) -> bool:
+    """Whether the draft has a highlight or a note that no save wrote. When you delete the file, that is your choice, so
+    the article does not come back.
+    """
     notes = Contents.of(draft)
-    match file_state(records, draft.article.key, draft.article.url, read):
-        case NoFile() | Claimed():
-            missing = notes
-        case state:
-            missing = state.record.contents.new_in(notes)
+    missing = last_save.contents.new_in(notes) if last_save else notes
     return bool(missing.note or missing.highlights)
+
+
+def of_site(snapshot: Snapshot, stories: Mapping[UrlKey, Story], marks: Marks, now: datetime) -> list[Story]:
+    """The order of the site, then the stories of the last 14 days that left it, newest first."""
+    recent = [sighting for sighting in snapshot.gone if now - sighting.posted_at <= MAX_AGE]
+    gone = sorted(recent, key=lambda sighting: sighting.posted_at, reverse=True)
+    keys = dict.fromkeys(marks.main_key(sighting.key) for sighting in (*snapshot.live, *gone))
+    return [stories[key] for key in keys if key in stories]
