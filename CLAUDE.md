@@ -4,7 +4,16 @@ A small TUI reader for RSS feeds and article sites. Personal tool for Paul's Mac
 
 Read `spec/decisions.md` first, then `spec/plan.md`. `spec/handoff.md` is the original brief. Where they differ, `decisions.md` wins.
 
-Paul dictates. "Small reader" and "small scribe" mean smolreader and smolscribe.
+Paul dictates. "Small reader" and "small scribe" mean smolreader and smolscribe. "Potato mode" means poteto-mode.
+
+## Build with poteto-mode
+
+Use the pstack `poteto-mode` skill for every build task. Load it before you write code, and follow the playbook that fits the task.
+
+- Load it with the Skill tool, as `pstack:poteto-mode`. If the tool refuses, read `skills/poteto-mode/SKILL.md` in the pstack plugin folder and follow it.
+- In Claude Code, also read `docs/harness/claude-code.md` in that folder. It maps the Cursor names.
+- An agent that you start does not get the skill from you. Tell it to load the skill in the first line of its brief.
+- If the pstack plugin is not installed, stop and tell Paul.
 
 ## Repositories
 

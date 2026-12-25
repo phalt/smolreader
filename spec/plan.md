@@ -1,6 +1,6 @@
 # v1 build plan
 
-This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into PRs. Each PR is one change with its own proof. Check a box only with evidence: a test, a command and its output, or a recording. Work on R2 and later starts when Paul says go.
+This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into PRs. Each PR is one change with its own proof. Check a box only with evidence: a test, a command and its output, or a recording.
 
 "Live" means a run on Paul's Mac.
 
@@ -18,7 +18,21 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | R7 | Summary and tags | R5 | yes, screens and summaries |
 | R8 | Settings and doctor | R7 | yes, screens |
 
-R2 and R3 are independent and can run at the same time. R2 owns `model.py`, `urls.py`, `rank.py`, `sites/`, `fetch.py` and the snapshots. R3 owns `extract.py`, `writer.py` and the drafts, and lands its types in `model.py` after R2.
+### Work in parallel
+
+Paul said go on 2026-12-25 and asked for parallel work. Each row is one thread and one PR. A thread edits only its own files.
+
+| Part | Files | Can start |
+| --- | --- | --- |
+| R2a. Shared parts | `model.py`, `urls.py`, `fetch.py` | first |
+| R2b. Feeds and the list | `sites/`, `rank.py`, `store/snapshots.py`, `store/events.py`, `config/sites.py` | after R2a |
+| R3. Read and save | `extract.py`, `writer.py`, `render/`, `store/drafts.py`, `config/file.py` | after R2a |
+| R4a. Themes and Smol | `config/themes.py`, `tui/theme.py`, `tui/widgets/` | now |
+| R5a. Highlight prototype | `spikes/` only | now |
+| R7a. The Ollama client | `assist.py` | after R2a |
+| R4b. List and reader screens | `tui/` | after R2b, R3 and R4a |
+
+`pyproject.toml`, `uv.lock`, `cli.py` and `api.py` are shared. Add only your own lines, and merge `main` before you push. If `uv.lock` conflicts, take the version from `main` and run `uv lock`. A thread that needs a change in the files of another part asks that thread.
 
 Paul can use the app every day after R4: refresh, read, save. Use it for a week before R7, and let that week change the plan.
 
@@ -36,7 +50,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 
 ## R2. Feeds and the list
 
-- [ ] Files: `model.py`, `urls.py`, `rank.py`, `sites/feed.py`, `fetch.py`, `store/snapshots.py`, `store/events.py`, `config/`, `api.py`, `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
+- [ ] Files: the R2a and R2b rows in the table above, `api.py` and `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
 - [ ] Unit: `parse_feed` on a saved response from each of Paul's four sites (D13). `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
 - [ ] Unit: a site that fails, times out or sends a broken feed keeps its last good list and is marked.
 - [ ] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8). A blog with only old posts shows them in its own row, not in All (D14).
