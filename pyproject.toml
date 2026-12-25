@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.14"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
+    "feedparser>=6.0.12",
     "httpx>=0.28",
+    "tomlkit>=0.15.3",
     "typer>=0.29",
 ]
 
@@ -39,5 +41,21 @@ include_external_packages = true
 name = "The network and pydefuddle stay inside adapter modules"
 type = "forbidden"
 source_modules = ["smolreader"]
-forbidden_modules = ["httpx", "pydefuddle"]
-ignore_imports = ["smolreader.fetch -> httpx"]
+forbidden_modules = ["feedparser", "httpx", "pydefuddle"]
+ignored_imports = [
+    "smolreader.fetch -> httpx",
+    "smolreader.sites.feed -> feedparser",
+]
+
+[[tool.importlinter.contracts]]
+name = "Each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "smolreader.cli",
+    "smolreader.api",
+    "smolreader.sites | smolreader.config",
+    "smolreader.rank | smolreader.fetch",
+    "smolreader.store",
+    "smolreader.urls | smolreader.text | smolreader.paths",
+    "smolreader.model",
+]

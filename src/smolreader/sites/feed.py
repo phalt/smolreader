@@ -1,0 +1,100 @@
+"""Turns a feed into sightings. The only module that imports feedparser."""
+
+import html
+import io
+import re
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import Any
+from urllib.parse import urljoin, urlsplit
+
+import feedparser
+
+from smolreader.fetch import Page
+from smolreader.model import Sighting, Site, UrlKey
+from smolreader.text import clean_line, clean_text
+from smolreader.urls import is_web_url, url_key
+
+_TAG = re.compile(r"<[^>]+>")
+_LINK = re.compile(r"<a\b[^>]*>.*?</a>", re.DOTALL | re.IGNORECASE)
+_BUBBLES_LINK = re.compile(r'\s*<p><a href="([^"]+)">[^<]*Open on Bubbles</a></p>')
+
+
+class FeedError(Exception):
+    """The page is not a feed."""
+
+
+def parse_feed(page: Page, site: Site, now: datetime) -> tuple[Sighting, ...]:
+    headers = {"content-type": page.media_type + (f"; charset={page.charset}" if page.charset else "")}
+    # A stream, because feedparser opens text that looks like an address or a file name.
+    # `text.clean_*` makes the text safe for a terminal, so feedparser does not need to change the HTML.
+    feed = feedparser.parse(io.BytesIO(page.body), response_headers=headers, sanitize_html=False)
+    if not feed.get("version"):
+        raise FeedError("not a feed")
+    found: dict[UrlKey, Sighting] = {}
+    for rank, entry in enumerate(feed.entries[: site.limit], start=1):
+        sighting = _sighting(entry, page.url, site.id, rank, now)
+        if sighting is not None:
+            found.setdefault(sighting.key, sighting)
+    return tuple(found.values())
+
+
+def _sighting(entry: Mapping[str, Any], base: str, site_id: str, rank: int, now: datetime) -> Sighting | None:
+    url = _web_url(entry.get("link"), base)
+    if url is None:
+        return None
+    body = _body(entry)
+    discussion = _web_url(entry.get("comments"), base)
+    if match := _BUBBLES_LINK.match(body):
+        discussion = _web_url(html.unescape(match[1]), base)
+        body = body[match.end() :]
+    return Sighting(
+        site_id=site_id,
+        key=url_key(url),
+        url=url,
+        title=_title(entry) or urlsplit(url).netloc + urlsplit(url).path,
+        rank=rank,
+        posted_at=_posted_at(entry, now),
+        first_seen=now,
+        discussion_url=discussion,
+        feed_html=body if _has_words(body) else None,
+    )
+
+
+def _web_url(link: object, base: str) -> str | None:
+    if not isinstance(link, str) or not link.strip():
+        return None
+    try:
+        url = urljoin(base, clean_line(link))
+    except ValueError:
+        return None
+    return url if is_web_url(url) else None
+
+
+def _title(entry: Mapping[str, Any]) -> str:
+    title = entry.get("title", "")
+    if entry.get("title_detail", {}).get("type") != "text/plain":
+        title = html.unescape(_TAG.sub("", title))
+    return clean_line(title)
+
+
+def _body(entry: Mapping[str, Any]) -> str:
+    content = entry.get("content") or [{}]
+    return clean_text(content[0].get("value") or entry.get("summary") or "")
+
+
+def _has_words(body: str) -> bool:
+    """False for a body that is only links, such as the "Comments" link of Hacker News."""
+    return bool(clean_line(html.unescape(_TAG.sub(" ", _LINK.sub("", body)))))
+
+
+def _posted_at(entry: Mapping[str, Any], now: datetime) -> datetime:
+    """`now` when the feed gives no date. A date in the future would keep a story at the top."""
+    # `keys`, because feedparser warns when `get` looks for an update date that the feed does not have.
+    parsed = next((entry[name] for name in ("published_parsed", "updated_parsed") if name in entry.keys()), None)
+    if parsed is None:
+        return now
+    try:
+        return min(datetime(*parsed[:6], tzinfo=UTC), now)
+    except ValueError:
+        return now

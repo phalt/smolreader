@@ -1,0 +1,75 @@
+"""Reads `sites.toml`, which people edit by hand. Each error names the site and the key."""
+
+import re
+from pathlib import Path
+
+import tomlkit
+from tomlkit.exceptions import TOMLKitError
+
+from smolreader.model import Site
+from smolreader.text import clean_line
+from smolreader.urls import is_web_url
+
+DEFAULT_LIMIT = 30
+MAX_TAG = 3
+_KEYS = {"id", "name", "tag", "url", "limit"}
+_ID = re.compile(r"[a-z0-9][a-z0-9-]*")
+
+
+class SitesError(Exception):
+    """The message is for the person who edits the file."""
+
+
+def sites_path(config_dir: Path) -> Path:
+    return config_dir / "sites.toml"
+
+
+def load_sites(config_dir: Path) -> tuple[Site, ...]:
+    """The sites in the order of the file. A missing file has no sites."""
+    path = sites_path(config_dir)
+    try:
+        data = tomlkit.parse(path.read_text(encoding="utf-8")).unwrap()
+    except FileNotFoundError:
+        return ()
+    except (TOMLKitError, UnicodeDecodeError) as error:
+        raise SitesError(f"{path}: {error}") from error
+    if unknown := sorted(data.keys() - {"site"}):
+        raise SitesError(f"{path}: unknown key {unknown[0]!r}. Start each site with [[site]].")
+    entries = data.get("site", [])
+    if not isinstance(entries, list):
+        raise SitesError(f"{path}: write [[site]], not [site]")
+    sites: list[Site] = []
+    for number, entry in enumerate(entries, start=1):
+        try:
+            site = _site(entry)
+            if any(site.id == other.id for other in sites):
+                raise ValueError(f"id {site.id!r} is already in use")
+        except ValueError as error:
+            raise SitesError(f"{path}: site {number}: {error}") from error
+        sites.append(site)
+    return tuple(sites)
+
+
+def _site(entry: object) -> Site:
+    if not isinstance(entry, dict):
+        raise ValueError("write [[site]] with one key on each line")
+    if unknown := sorted(entry.keys() - _KEYS):
+        raise ValueError(f"unknown key {unknown[0]!r}")
+    site_id, name, tag, url = (_text(entry, key) for key in ("id", "name", "tag", "url"))
+    if not _ID.fullmatch(site_id):
+        raise ValueError(f"id {site_id!r} can have only a-z, 0-9 and -")
+    if len(tag) > MAX_TAG:
+        raise ValueError(f"tag {tag!r} has more than {MAX_TAG} characters")
+    if not is_web_url(url):
+        raise ValueError(f"url {url!r} is not an http or https address")
+    limit = entry.get("limit", DEFAULT_LIMIT)
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit < 1:
+        raise ValueError("limit must be a whole number from 1")
+    return Site(id=site_id, name=name, tag=tag, url=url, limit=limit)
+
+
+def _text(entry: dict[str, object], key: str) -> str:
+    value = entry.get(key)
+    if not isinstance(value, str) or not (text := clean_line(value)):
+        raise ValueError(f"{key} is missing" if value is None else f"{key} must be text")
+    return text
