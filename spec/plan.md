@@ -56,6 +56,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 ## R4. List and reader
 
 - [ ] Files: `tui/`, themes and Smol (from smolscribe), `tests/e2e/`. Dependency: `textual`.
+- [ ] The screens match `smolreader-mock.png` at 80 columns, with the Later and Notes rows added. `/` filters the titles (D15).
 - [ ] Unit: `to_blocks` on headings, lists, tables, quotes, code and footnotes.
 - [ ] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll, save, open the browser, hide, add to Later. Paul approves the screenshots.
 - [ ] Perf: key delay in a 10,000 word article, and in the list while `pydefuddle` reads a page of 1.1 MB. Fails at 100 ms.

@@ -110,6 +110,15 @@ Amends D8, §5.3. The newest post on Paul's blog was 40 days old, so with a limi
 - The row of one site shows every story that is in its feed now, and the stories from the last 14 days that left the feed.
 - The site file keeps the same stories, and the stories in Later.
 
+## D15. The mock is the target for the screens (Default, 2026-12-25)
+
+Amends §6. [`smolreader-mock.png`](smolreader-mock.png) is the mock that the handoff names. R4 and R5 follow its layout and colours. It confirms that the list shows no points or comment counts (D1). It has two things that the handoff text does not describe:
+
+- A **Saved** row. It lists the articles that you saved to the vault. `Enter` opens the draft, and `e` opens the file. The sidebar starts with All, Later (D8), Notes (D7) and Saved, then the sites.
+- `/: find`. It filters the titles in the list that you see. It does not search the article text.
+
+The sites in the mock are examples. D13 has the real ones.
+
 ## Open questions
 
 None.
