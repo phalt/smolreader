@@ -50,4 +50,5 @@ ignore_imports = [
     "smolreader.blocks -> markdown_it",
     "smolreader.extract -> pydefuddle",
     "smolreader.fetch -> httpx",
+    "smolreader.render.render -> jinja2",
 ]

@@ -1,0 +1,42 @@
+{% import "highlights.md.j2" as highlights_list %}
+---
+title: {{ title | yaml }}
+url: {{ url | yaml }}
+{% if author %}
+author: {{ author | yaml }}
+{% endif %}
+{% if published %}
+published: {{ published | yaml_date }}
+{% endif %}
+saved: {{ saved }}
+{% if tags %}
+tags: [{{ tags | map("yaml") | join(", ") }}]
+{% endif %}
+source: smolreader
+---
+{% if links %}
+
+{{ links | map("markdown_link") | join(" · ") }}
+{% endif %}
+{% if summary %}
+
+## Summary
+
+{{ ("Written by " ~ model ~ ". " ~ summary) | quote }}
+{% endif %}
+{% if note %}
+
+## Notes
+
+{{ note }}
+{% endif %}
+{% if highlights %}
+
+## Highlights
+
+{{ highlights_list.list(highlights) }}
+{%- endif %}
+
+## Article
+
+{{ article }}

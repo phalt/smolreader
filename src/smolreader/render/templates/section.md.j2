@@ -1,0 +1,15 @@
+{% import "highlights.md.j2" as highlights_list %}
+
+## Added {{ added }}
+{% if note %}
+
+### Notes
+
+{{ note }}
+{% endif %}
+{% if highlights %}
+
+### Highlights
+
+{{ highlights_list.list(highlights) }}
+{%- endif %}
