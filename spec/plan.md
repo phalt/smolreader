@@ -65,7 +65,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [x] Unit: each `NoArticle` reason, and the feed text when the page is blocked. A golden file for the note.
 - [x] Unit: kill the process at each step of a save and run it again. There is one file, and it is complete.
 - [x] Unit: a second save rewrites an unedited file, and adds to the end of a file with one changed byte (D9). No byte of an edited file changes.
-- [ ] Live: `smolreader save <url>` on 10 real articles. Paul opens the files in Obsidian and approves them.
+- [x] Live: `smolreader save <url>` on 12 real articles. Paul approved the files (2026-12-25).
 - [x] Perf: time from the page response to the article for the five pages in the spike. No pass limit. The numbers go in decisions.md.
 
 ## R4. List and reader
