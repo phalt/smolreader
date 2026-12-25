@@ -192,8 +192,8 @@ Amends §5.6, §6, D5, D7, D15.
 
 | Key delay in a cloud session | Keys | Median | Worst |
 | --- | --- | --- | --- |
-| `j` in an article of 10,032 words | 30 | 6 ms | 7 ms |
-| `j` in the list, while the app reads a page of 1.2 MB | 89 | 7 ms | 68 ms |
+| `j` in an article of 10,032 words | 30 | 8 ms | 49 ms |
+| `j` in the list, while the app reads a page of 1.2 MB | 99 | 9 ms | 46 ms |
 
 `uv run python -m tests.e2e.key_delay` measures them again. Nobody has measured them on Paul's Mac.
 
