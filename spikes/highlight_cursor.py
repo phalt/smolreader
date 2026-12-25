@@ -105,9 +105,14 @@ def line_starts(text: str, width: int) -> list[int]:
     return starts
 
 
-class Paragraph(Widget):
-    """Wraps its own text, so the app knows the line of each character."""
+def wrap_keeping_offsets(text: str, width: int) -> str:
+    chars = list(text)
+    for start in line_starts(text, width)[1:]:
+        chars[start - 1] = "\n"
+    return "".join(chars)
 
+
+class Paragraph(Widget):
     DEFAULT_CSS = """
     Paragraph { height: auto; margin-bottom: 1; }
     Paragraph.quote, Paragraph.item { padding-left: 2; }
@@ -126,11 +131,8 @@ class Paragraph(Widget):
         return bisect.bisect_right(line_starts(self.block.text, self.content_size.width), position) - 1
 
     def render(self) -> Text:
-        chars = list(self.block.text)
-        for start in line_starts(self.block.text, self.content_size.width)[1:]:
-            chars[start - 1] = "\n"  # Replaces a space, so character positions do not move.
         base = {"heading": "bold #a6e3a1", "quote": "italic #a6adc8"}.get(self.block.kind, "#cdd6f4")
-        text = Text("".join(chars), style=base)
+        text = Text(wrap_keeping_offsets(self.block.text, self.content_size.width), style=base)
         for start, end in self.block.bold:
             text.stylize("bold", start, end)
         for start, end in self.marks:
@@ -188,8 +190,6 @@ class Reader(App[None]):
     def on_resize(self) -> None:
         self.screen.set_class(self.size.width >= 80, "wide")
 
-    # The cursor
-
     def place(self, cursor: Cursor | None, follow: bool = True) -> None:
         for each in (self.cursor, cursor):
             if each:
@@ -236,8 +236,6 @@ class Reader(App[None]):
         top = self.pane.scroll_offset.y
         index = bisect.bisect_left(self.stops, top, key=lambda stop: self.lines_of(Cursor(*stop))[0])
         return Cursor(*self.stops[min(index, len(self.stops) - 1)])
-
-    # The keys
 
     def action_step(self, by: int) -> None:
         if self.cursor is None:
