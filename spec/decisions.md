@@ -92,8 +92,19 @@ Confirms §1, §5.1. The recommendation was to move them after v1. The work is i
 
 Amends §7. `.python-version` and `requires-python` both say 3.14, so CI, the cloud sessions and Paul's Mac run the same version. uv downloads it when the computer does not have it.
 
+## D13. Paul's sites, and the Techmeme feed (Decided by Paul for the sites, Default for the rest, 2026-12-25)
+
+Amends D1, §3, §5.4. Paul follows Hacker News, Lobsters, Techmeme, Bubbles and his own blog. v1 needs no OPML import for five sites.
+
+[`spikes/techmeme.py`](../spikes/techmeme.py) checked `www.techmeme.com/feed.xml`:
+
+- It has 15 items, `ETag` and `Last-Modified`. Each item links to a page on Techmeme, not to the article. The article link is in the description. All 15 items had it.
+- So `sites/feed.py` keeps a small table by host with the rules for feeds that hide a link. Techmeme: the headline link in the description is the article, and the item link is the discussion. Bubbles: the "Open on Bubbles" link is the discussion (D1). `SiteKind` does not change. Without this rule, Techmeme stories never match the same story on Hacker News.
+- `pydefuddle` got text from 8 of the 15 articles. NYT, Bloomberg, Politico, The Information and Reuters answered 401 or 403, or X gave no text. For these the reader shows the text from the feed, with the reason and `o: open in browser`. The app does not try to pass a paywall.
+
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| O5 | Which sites does Paul follow, and does a reader export them as OPML? | Test the parsers on that list before R2. Add a one-time OPML import if there are more than about 20. |
+| O6 | What is the address of Paul's blog? | Test its feed before R2. |
+| O7 | Which sites with no feed does Paul want (D11)? The sites in D13 all have a feed, except the blog, which is not checked. | Name two or more before R9, so that the tests use them. |

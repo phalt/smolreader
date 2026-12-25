@@ -10,13 +10,13 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | --- | --- | --- | --- |
 | R0 | Repository, checks, spec | none | yes |
 | R1 | Live site spike | none | no |
-| R2 | Feeds, duplicates, order, `smolreader list` | R1, O5 | no |
+| R2 | Feeds, duplicates, order, `smolreader list` | R1, O6 | no |
 | R3 | Read and save, no model | R0 | the saved files |
 | R4 | List and reader screens, Smol | R2, R3 | yes, screens |
 | R5 | Highlights and notes | R4 | yes, keys and screens |
 | R6 | Add sites in the app | R4 | yes, screens |
 | R7 | Summary and tags | R5 | yes, screens and summaries |
-| R9 | Pages with no feed | R6 | yes, screens |
+| R9 | Pages with no feed | R6, O7 | yes, screens |
 | R8 | Settings and doctor | R7, R9 | yes, screens |
 
 R2 and R3 are independent and can run at the same time. R2 owns `model.py`, `urls.py`, `rank.py`, `sites/`, `fetch.py` and the snapshots. R3 owns `extract.py`, `writer.py` and the drafts, and lands its types in `model.py` after R2.
@@ -33,12 +33,13 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 ## R1. Live site spike
 
 - [x] `uv run spikes/live_sites.py` answers the four questions in handoff §9. See the grounding table.
-- [ ] Run it on Paul's own sites (O5).
+- [x] Techmeme: `uv run spikes/techmeme.py` (D13).
+- [ ] Paul's blog (O6).
 
 ## R2. Feeds and the list
 
 - [ ] Files: `model.py`, `urls.py`, `rank.py`, `sites/feed.py`, `fetch.py`, `store/snapshots.py`, `store/events.py`, `config/`, `api.py`, `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
-- [ ] Unit: `parse_feed` on a saved response from each of the three sites and from Paul's sites. `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
+- [ ] Unit: `parse_feed` on a saved response from each of Paul's five sites (D13). `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
 - [ ] Unit: a site that fails, times out or sends a broken feed keeps its last good list and is marked.
 - [ ] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8).
 - [ ] Unit: escape codes and Rich markup in a title print as plain text (constraint 7).
