@@ -19,7 +19,8 @@ import feedparser
 import httpx
 from pydefuddle import defuddle
 
-HEADLINE = re.compile(r'font-size:1\.3em;"><B><A HREF="([^"]+)"')
+# feedparser changes the tag case, so the pattern ignores case.
+HEADLINE = re.compile(r'font-size: *1\.3em;?"><b><a href="([^"]+)"', re.IGNORECASE)
 
 
 def read(client: httpx.Client, url: str) -> str:
