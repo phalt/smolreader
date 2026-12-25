@@ -52,6 +52,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(302, {"Location": f"/hops/{int(value) - 1}"} if value != "0" else {"Location": "/page"})
             case "file":
                 self.reply(302, {"Location": "file:///etc/passwd"})
+            case "bad-host":
+                self.reply(302, {"Location": "http://a..b/"})
             case "bomb":
                 self.reply(200, {"Content-Encoding": "gzip"}, gzip.compress(b"0" * 3_000_000))
             case "drip":
@@ -143,3 +145,12 @@ def test_stops_a_slow_reply(site):
 
 def test_a_dead_host_is_unreachable(fetcher):
     assert failure(fetcher.get("http://127.0.0.1:1/")).reason == "unreachable"
+
+
+@pytest.mark.parametrize("url", ["http://a..b/", "http://xn--/", "http://" + "a" * 64 + ".example/"])
+def test_a_host_name_that_cannot_exist_is_unreachable(fetcher, url):
+    assert failure(fetcher.get(url)).reason == "unreachable"
+
+
+def test_a_redirect_to_a_host_name_that_cannot_exist_is_unreachable(site, fetcher):
+    assert failure(fetcher.get(f"{site}/bad-host")).reason == "unreachable"
