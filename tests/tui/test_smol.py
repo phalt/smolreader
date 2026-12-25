@@ -78,6 +78,14 @@ def test_sunglasses_do_not_move_when_smol_blinks():
     assert draw("blob", "normal", "sunglasses", "blink") == draw("blob", "normal", "sunglasses", "read")
 
 
+@pytest.mark.parametrize("name", ["sleep1", "sleep2"])
+@pytest.mark.parametrize("body", MASCOT_BODIES)
+def test_a_sleeping_smol_shows_its_eyes_and_mouth_above_the_book(body: str, name: str):
+    grid = draw(body, "normal", None, name)
+    ink = [y for y, row in enumerate(grid) if "E" in row]
+    assert len(ink) == 2 and ink[1] < min(y for y, row in enumerate(grid) if "W" in row)
+
+
 def test_a_mini_smol_wears_nothing():
     assert draw("cat", "mini", "crown", "read") == draw("cat", "mini", None, "read")
 

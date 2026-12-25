@@ -93,13 +93,6 @@ BOOKS: dict[str, Grid] = {
         "..WWWW888WWWWW..",
         "..444444444444..",
     ],
-    "tent": [
-        "....44488444....",
-        "..444448844444..",
-        ".44444488444444.",
-        "4WWWWW....WWWWW4",
-        "WW............WW",
-    ],
 }
 MARKS: dict[str, Grid] = {
     "dots1": ["....LL..........", "....LL.........."],
@@ -115,7 +108,6 @@ MINI_BOOKS: dict[str, Grid] = {
     "turn1": ["........W.", ".WWW88WW8.", ".WGW88WG8.", ".44444444."],
     "turn2": ["....8W....", "....8W....", ".WWW8WWWW.", ".WGW8WWGW.", ".44444444."],
     "turn3": [".W........", ".8WW88WWW.", ".8GW88WGW.", ".44444444."],
-    "tent": ["...4884...", ".44488444.", "WWW....WWW"],
 }
 MINI_MARKS: dict[str, Grid] = {
     "dots1": ["", "...L......"],
@@ -144,7 +136,7 @@ KITS = {
 
 class Pose(NamedTuple):
     book: str = "open"
-    eyes: Literal["open", "closed", "happy", "up"] = "open"
+    eyes: Literal["open", "closed", "asleep", "happy", "up"] = "open"
     look: int = 0
     lift: int = 0
     book_lift: int = 0
@@ -166,8 +158,8 @@ POSES = {
     "think3": Pose(eyes="up", marks="dots3"),
     "happy": Pose(eyes="happy", marks="sparkle1"),
     "cheer": Pose(eyes="happy", lift=1, book_lift=1, marks="sparkle2"),
-    "sleep1": Pose("tent", "closed", marks="zz1"),
-    "sleep2": Pose("tent", "closed", marks="zz2"),
+    "sleep1": Pose(eyes="asleep", marks="zz1"),
+    "sleep2": Pose(eyes="asleep", lift=-1, marks="zz2"),
 }
 
 
@@ -186,7 +178,9 @@ def _with_eyes(body: Grid, pose: Pose) -> Grid:
     mini, ink = len(rows) == 1, "E"
     if pose.eyes == "open":
         return body
-    if pose.eyes == "closed":
+    if pose.eyes == "asleep" and not mini:
+        points = [(rows[-1], c + d) for c in cols for d in (-1, 0, 1)]
+    elif pose.eyes in ("closed", "asleep"):
         points, ink = [(rows[-1], c) for c in cols], "S" if mini else "E"
     elif pose.eyes == "happy" and not mini:
         points = [(rows[0], c) for c in cols] + [(rows[0] + 1, c + d) for c in cols for d in (-1, 1)]
@@ -205,28 +199,18 @@ def _mouth(body: Grid) -> int:
 @cache
 def draw(body: str, size: str, item: str | None, pose_name: str) -> Grid:
     kit, pose = KITS[size], POSES[pose_name]
-    normal, asleep = size == "normal", pose.book == "tent"
-    worn = ITEMS[item] if item and normal else None
+    worn = ITEMS[item] if item and size == "normal" else None
     scarf = worn is not None and worn.anchor == "neck"
-    ears = 2 if body == "cat" and normal else 0
+    ears = 2 if body == "cat" else 0
     height = kit.height + (2 if worn else 0)
     book = kit.books[pose.book]
 
     pixels = _with_eyes(kit.bodies[body], pose)
-    if asleep and normal:
-        gone = (_mouth(pixels) - 2, _mouth(pixels) + 1)
-        pixels = [row for i, row in enumerate(pixels) if i not in gone and row.strip(".")]
-    mouth = _mouth(pixels)
-    neck = mouth + (1 if asleep else 2)
-
-    if asleep:
-        top = height - max(len(pixels), neck + len(worn.art) if worn and scarf else 0)
-        book_top = top - (3 if ears else 2)
-        if worn and worn.anchor == "head":
-            book_top = min(book_top, top + ears + worn.y - 3)
-    else:
-        top = height - len(kit.books["open"]) - (mouth + 1 + kit.chin) - (2 if scarf else 0) - pose.lift
-        book_top = height - len(book) - pose.book_lift
+    mouth = _mouth(kit.bodies[body])
+    # A sleepy head sinks, but the book never covers the mouth.
+    lift = max(pose.lift, -kit.chin)
+    top = height - len(kit.books["open"]) - (mouth + 1 + kit.chin) - (2 if scarf else 0) - lift
+    book_top = height - len(book) - pose.book_lift
 
     grid = paste(["." * (len(pixels[0]) + 2)] * height, pixels, top, 1)
     grid = paste(grid, book, book_top)
@@ -234,6 +218,6 @@ def draw(body: str, size: str, item: str | None, pose_name: str) -> Grid:
         grid = paste(grid, kit.marks[pose.marks], 0)
     if worn:
         up = pose.eyes == "up" and worn.anchor == "eyes"
-        row = {"head": ears, "eyes": mouth - 2, "neck": neck}[worn.anchor] - (1 if up else 0)
+        row = {"head": ears, "eyes": mouth - 2, "neck": mouth + 2}[worn.anchor] - (1 if up else 0)
         grid = paste(grid, worn.art, top + row + worn.y, 1 + worn.x + (pose.look if up else 0))
     return grid
