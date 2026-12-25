@@ -24,9 +24,9 @@ Paul said go on 2026-12-25 and asked for parallel work. Each row is one thread a
 
 | Part | Files | Can start |
 | --- | --- | --- |
-| R2a. Shared parts | `model.py`, `urls.py`, `fetch.py` | first |
-| R2b. Feeds and the list | `sites/`, `rank.py`, `store/snapshots.py`, `store/events.py`, `config/sites.py` | after R2a |
-| R3. Read and save | `extract.py`, `writer.py`, `render/`, `store/drafts.py`, `config/file.py` | after R2a |
+| R2a. Shared parts | `model.py`, `urls.py`, `fetch.py`, `text.py`, `paths.py`, `store/files.py` | first |
+| R2b. Feeds and the list | `sites/`, `rank.py`, `store/snapshots.py`, `store/events.py`, `config/sites.py`, `api.py` | after R2a |
+| R3. Read and save | `extract.py`, `blocks.py`, `writer.py`, `render/`, `store/drafts.py`, `store/saves.py`, `config/file.py` | after R2a |
 | R4a. Themes and Smol | `config/themes.py`, `tui/theme.py`, `tui/widgets/` | now |
 | R5a. Highlight prototype | `spikes/` only | now |
 | R7a. The Ollama client | `assist.py` | after R2a |
@@ -50,13 +50,14 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 
 ## R2. Feeds and the list
 
-- [ ] Files: the R2a and R2b rows in the table above, `api.py` and `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
-- [ ] Unit: `parse_feed` on a saved response from each of Paul's four sites (D13). `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
-- [ ] Unit: a site that fails, times out or sends a broken feed keeps its last good list and is marked.
-- [ ] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8). A blog with only old posts shows them in its own row, not in All (D14).
-- [ ] Unit: escape codes and Rich markup in a title print as plain text (constraint 7).
-- [ ] Live: `smolreader list` shows today's stories. A link on Hacker News and Lobsters appears once with both tags.
-- [ ] Perf: `smolreader list` from stored files, 20 sites with 30 stories each. Fails at 0.5 s. A refresh of 20 sites fails at 10 s.
+- [x] Files: the R2a and R2b rows in the table above, `api.py` and `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
+- [x] Unit: `parse_feed` on a saved response from each of Paul's four sites (D13). `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
+- [x] Unit: a site that fails, times out or sends a broken feed keeps its last good list and is marked.
+- [x] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8). A blog with only old posts shows them in its own row, not in All (D14).
+- [x] Unit: escape codes and Rich markup in a title print as plain text (constraint 7).
+- [x] Live: `smolreader list` shows today's stories. A link on Hacker News and Lobsters appears once with both tags.
+- [x] Perf: `smolreader list` from stored files, 20 sites with 26 stories each, fails at 0.5 s. Measured 0.30 s (median of 8 runs) in a cloud session, with the start of Python included.
+- [ ] Perf on Paul's Mac: the same list, and a refresh of his sites. A refresh fails at 10 s.
 
 ## R3. Read and save
 

@@ -8,12 +8,10 @@ Paul dictates. "Small reader" and "small scribe" mean smolreader and smolscribe.
 
 ## Build with poteto-mode
 
-Use the pstack `poteto-mode` skill for every build task. Load it before you write code, and follow the playbook that fits the task.
+Paul wants every build task to use the pstack `poteto-mode` skill. Only Paul can start it.
 
-- Load it with the Skill tool, as `pstack:poteto-mode`. If the tool refuses, read `skills/poteto-mode/SKILL.md` in the pstack plugin folder and follow it.
-- In Claude Code, also read `docs/harness/claude-code.md` in that folder. It maps the Cursor names.
-- An agent that you start does not get the skill from you. Tell it to load the skill in the first line of its brief.
-- If the pstack plugin is not installed, stop and tell Paul.
+- If this thread does not have the skill yet, ask Paul to send `/pstack:poteto-mode` in it, and wait before you write code. Do not load the skill or follow its steps another way.
+- When the skill is on, follow the playbook that fits the task.
 
 ## Repositories
 
@@ -33,7 +31,7 @@ Use the pstack `poteto-mode` skill for every build task. Load it before you writ
 - Section 2 of `spec/handoff.md` lists the constraints. They are more important than any feature. D9 changes constraint 2.
 - Ask Paul before you add a runtime dependency that section 7 of the handoff does not list. Add a listed one in the PR that first uses it.
 - Stored data is plain text only: Markdown, TOML, JSON Lines, JSON.
-- Only the adapter module for a library imports that library. The import-linter contract in `pyproject.toml` enforces this. When you add an adapter, add its one import to `ignore_imports` in that contract.
+- Only the adapter module for a library imports that library. The import-linter contract in `pyproject.toml` enforces this. When you add an adapter, add its one import to `ignored_imports` in that contract.
 - Tests never use the network. They read saved responses.
 - No plugin system and no speculative features.
 - Keep modules under about 300 lines.

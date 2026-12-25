@@ -119,6 +119,16 @@ Amends §6. [`smolreader-mock.png`](smolreader-mock.png) is the mock that the ha
 
 The sites in the mock are examples. D13 has the real ones.
 
+## D16. One writer for each file (Default, 2026-12-25)
+
+Amends §4, §5.8, D8, D9. The parts are built in parallel, so no two parts share a stored file or its format.
+
+- `events.jsonl` holds what you do in the list: opened, hidden, Later, and `same_as`.
+- `saves.jsonl` holds `save_started` and `saved`. Only the code that saves writes it.
+- `store/files.py` has the only functions that write in the data folder. A replaced file has the old bytes or the new bytes. A log line that a crash cuts is skipped.
+- `text.py` removes escape codes and control characters (constraint 7). Each parser calls it where remote text enters the app.
+- `NoArticle` has two more reasons, `too_big` and `unreadable`. `Assist` has the name of the model.
+
 ## Open questions
 
 None.

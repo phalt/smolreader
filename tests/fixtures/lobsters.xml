@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Lobsters</title>
+    <link>https://lobste.rs/</link>
+    <atom:link href="https://lobste.rs/rss?token=3ERI1qpXrqMVWhmbLqJpB6gCRL0VZCtsNlA9fGbPkdngZRS06e0ARjRH6Klh/feed" rel="self"/>
+    <description></description>
+    <pubDate>Thu, 24 Dec 2026 14:11:52 -0600</pubDate>
+    <ttl>120</ttl>
+<item>
+  <title>backdoor in upstream anacron since Dec 2025</title>
+  <link>https://www.openwall.com/lists/oss-security/2026/12/24/12</link>
+  <guid>https://lobste.rs/s/4fbd1w</guid>
+  <author>openwall.com via dzwdz</author>
+  <pubDate>Thu, 24 Dec 2026 14:11:52 -0600</pubDate>
+  <comments>https://lobste.rs/s/4fbd1w/backdoor_upstream_anacron_since_dec_2025</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/4fbd1w/backdoor_upstream_anacron_since_dec_2025"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>security</category>
+</item>
+<item>
+  <title>Happy Holidays to you and all of your folks</title>
+  <link>https://lobste.rs/s/rnxsrv/happy_holidays_you_all_your_folks</link>
+  <guid>https://lobste.rs/s/rnxsrv</guid>
+  <author> by freddyb</author>
+  <pubDate>Thu, 24 Dec 2026 09:44:49 -0600</pubDate>
+  <comments>https://lobste.rs/s/rnxsrv/happy_holidays_you_all_your_folks</comments>
+  <description>&lt;p&gt;Enjoy your time off - be it religious or secular. I hope you'll find a few moments to rest, enjoy and reflect.&lt;/p&gt;
+&lt;p&gt;Let's spice it up a bit this year for some extra solidarity. Who do you want to send some nice wishes and why? :)&lt;/p&gt;
+</description>
+  <category>ask</category>
+</item>
+<item>
+  <title>I Got an E-Ink Keychain Thing</title>
+  <link>https://abhi.now/blog/an-eink-keychain-thing/</link>
+  <guid>https://lobste.rs/s/tb7z1m</guid>
+  <author>abhi.now by abhigyantrips</author>
+  <pubDate>Thu, 24 Dec 2026 16:47:48 -0600</pubDate>
+  <comments>https://lobste.rs/s/tb7z1m/i_got_e_ink_keychain_thing</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/tb7z1m/i_got_e_ink_keychain_thing"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>hardware</category>
+</item>
+<item>
+  <title>Futhark 1.0 released</title>
+  <link>https://futhark-lang.org/blog/2026-12-24-futhark-1.0-released.html</link>
+  <guid>https://lobste.rs/s/s0q0jc</guid>
+  <author>futhark-lang.org by athas</author>
+  <pubDate>Thu, 24 Dec 2026 05:49:05 -0600</pubDate>
+  <comments>https://lobste.rs/s/s0q0jc/futhark_1_0_released</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/s0q0jc/futhark_1_0_released"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>release</category>
+  <category>programming</category>
+</item>
+<item>
+  <title>IRC docs and links</title>
+  <link>https://ircdocs.horse/</link>
+  <guid>https://lobste.rs/s/zkkjzg</guid>
+  <author>ircdocs.horse via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 23:03:31 -0600</pubDate>
+  <comments>https://lobste.rs/s/zkkjzg/irc_docs_links</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/zkkjzg/irc_docs_links"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>networking</category>
+</item>
+<item>
+  <title>My vibe-coded Go WiFi supplicant gets me online</title>
+  <link>https://michael.stapelberg.ch/posts/2026-12-25-gokrazy-wifi-vibe-supplicant/</link>
+  <guid>https://lobste.rs/s/bbzmrx</guid>
+  <author>michael.stapelberg.ch by stapelberg</author>
+  <pubDate>Fri, 25 Dec 2026 02:41:55 -0600</pubDate>
+  <comments>https://lobste.rs/s/bbzmrx/my_vibe_coded_go_wifi_supplicant_gets_me</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/bbzmrx/my_vibe_coded_go_wifi_supplicant_gets_me"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>go</category>
+  <category>networking</category>
+</item>
+<item>
+  <title>Roc is sans-io</title>
+  <link>https://arjunbajaj.com/roc-is-sans-io/</link>
+  <guid>https://lobste.rs/s/dwk7u1</guid>
+  <author>arjunbajaj.com via asymmetric</author>
+  <pubDate>Thu, 24 Dec 2026 17:17:34 -0600</pubDate>
+  <comments>https://lobste.rs/s/dwk7u1/roc_is_sans_io</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/dwk7u1/roc_is_sans_io"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>programming</category>
+</item>
+<item>
+  <title>New "Tokamak" Visual Style Shown For KDE Plasma - Phoronix</title>
+  <link>https://www.phoronix.com/news/KDE-Tokamak-Design-Style</link>
+  <guid>https://lobste.rs/s/7vpva4</guid>
+  <author>phoronix.com via benj</author>
+  <pubDate>Thu, 24 Dec 2026 20:30:13 -0600</pubDate>
+  <comments>https://lobste.rs/s/7vpva4/new_tokamak_visual_style_shown_for_kde</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/7vpva4/new_tokamak_visual_style_shown_for_kde"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>design</category>
+  <category>linux</category>
+</item>
+<item>
+  <title>Announcing Rust 1.101.0</title>
+  <link>https://blog.rust-lang.org/2026/12/24/Rust-1.101.0/</link>
+  <guid>https://lobste.rs/s/ccll5t</guid>
+  <author>blog.rust-lang.org via ettolrach</author>
+  <pubDate>Thu, 24 Dec 2026 09:13:31 -0600</pubDate>
+  <comments>https://lobste.rs/s/ccll5t/announcing_rust_1_101_0</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/ccll5t/announcing_rust_1_101_0"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>release</category>
+  <category>rust</category>
+</item>
+<item>
+  <title>Gram 3.8.0 released</title>
+  <link>https://gram-editor.com/posts/release-3.8.0/</link>
+  <guid>https://lobste.rs/s/pct003</guid>
+  <author>gram-editor.com via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 07:23:53 -0600</pubDate>
+  <comments>https://lobste.rs/s/pct003/gram_3_8_0_released</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/pct003/gram_3_8_0_released"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>editors</category>
+</item>
+<item>
+  <title>What if I told you Matrix can be 100% metadata private?</title>
+  <link>https://matrix.org/blog/2026/12/24/metadata-private-matrix/</link>
+  <guid>https://lobste.rs/s/aawbfo</guid>
+  <author>matrix.org by arathorn</author>
+  <pubDate>Thu, 24 Dec 2026 16:39:19 -0600</pubDate>
+  <comments>https://lobste.rs/s/aawbfo/what_if_i_told_you_matrix_can_be_100</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/aawbfo/what_if_i_told_you_matrix_can_be_100"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>distributed</category>
+</item>
+<item>
+  <title>ZeroTier data security incident</title>
+  <link>https://status.zerotier.com/posts/details/PEAUZTB</link>
+  <guid>https://lobste.rs/s/folnqa</guid>
+  <author>status.zerotier.com via benoliver999</author>
+  <pubDate>Fri, 25 Dec 2026 01:32:57 -0600</pubDate>
+  <comments>https://lobste.rs/s/folnqa/zerotier_data_security_incident</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/folnqa/zerotier_data_security_incident"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>security</category>
+</item>
+<item>
+  <title>mGBA 0.11.0</title>
+  <link>https://mgba.io/2026/12/23/mgba-0.11.0/</link>
+  <guid>https://lobste.rs/s/zofm3d</guid>
+  <author>mgba.io via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 07:03:34 -0600</pubDate>
+  <comments>https://lobste.rs/s/zofm3d/mgba_0_11_0</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/zofm3d/mgba_0_11_0"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>release</category>
+  <category>games</category>
+  <category>retrocomputing</category>
+</item>
+<item>
+  <title>AirDrop Me If You Can</title>
+  <link>https://calif.io/research/airdrop</link>
+  <guid>https://lobste.rs/s/vzghrd</guid>
+  <author>calif.io via vaguelytagged</author>
+  <pubDate>Thu, 24 Dec 2026 16:22:00 -0600</pubDate>
+  <comments>https://lobste.rs/s/vzghrd/airdrop_me_if_you_can</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/vzghrd/airdrop_me_if_you_can"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>security</category>
+</item>
+<item>
+  <title>I built a live commentator for my kids' table hockey game</title>
+  <link>https://simedw.com/2026/12/23/tinyrink-ice-hockey/</link>
+  <guid>https://lobste.rs/s/oyfp7p</guid>
+  <author>simedw.com via mtlynch</author>
+  <pubDate>Fri, 25 Dec 2026 05:55:38 -0600</pubDate>
+  <comments>https://lobste.rs/s/oyfp7p/i_built_live_commentator_for_my_kids_table</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/oyfp7p/i_built_live_commentator_for_my_kids_table"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>mobile</category>
+</item>
+<item>
+  <title>New Floating Point Parsing/Formatting Implementation</title>
+  <link>https://ziglang.org/devlog/2026/?2026-12-24#2026-12-24</link>
+  <guid>https://lobste.rs/s/qigwbm</guid>
+  <author>ziglang.org via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 17:47:34 -0600</pubDate>
+  <comments>https://lobste.rs/s/qigwbm/new_floating_point_parsing_formatting</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/qigwbm/new_floating_point_parsing_formatting"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>zig</category>
+</item>
+<item>
+  <title>Writing an ASan Runtime in Zig #0</title>
+  <link>https://dzfrias.dev/blog/asan-zig-0/</link>
+  <guid>https://lobste.rs/s/qfsoht</guid>
+  <author>dzfrias.dev via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 22:55:09 -0600</pubDate>
+  <comments>https://lobste.rs/s/qfsoht/writing_asan_runtime_zig_0</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/qfsoht/writing_asan_runtime_zig_0"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>zig</category>
+</item>
+<item>
+  <title>Lock SSH keys to your laptop by using its Trusted Platform Module</title>
+  <link>https://mkir.ch/2026-12-23/ssh-keys-with-tpm.html</link>
+  <guid>https://lobste.rs/s/wtxxgm</guid>
+  <author>mkir.ch via Guinness</author>
+  <pubDate>Thu, 24 Dec 2026 02:18:22 -0600</pubDate>
+  <comments>https://lobste.rs/s/wtxxgm/lock_ssh_keys_your_laptop_by_using_its</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/wtxxgm/lock_ssh_keys_your_laptop_by_using_its"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>security</category>
+</item>
+<item>
+  <title>Scheme Index (R7RS large + SRFIs)</title>
+  <link>https://scheme-index.aartaka.me/r7rs_all.html</link>
+  <guid>https://lobste.rs/s/rov17e</guid>
+  <author>scheme-index.aartaka.me via FedericoSchonborn</author>
+  <pubDate>Thu, 24 Dec 2026 21:20:52 -0600</pubDate>
+  <comments>https://lobste.rs/s/rov17e/scheme_index_r7rs_large_srfis</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/rov17e/scheme_index_r7rs_large_srfis"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>lisp</category>
+  <category>api</category>
+</item>
+<item>
+  <title>The Shellvetica Font Operating System</title>
+  <link>https://eieio.games/shellvetica/</link>
+  <guid>https://lobste.rs/s/s1pwtn</guid>
+  <author>eieio.games via gavinmorrow</author>
+  <pubDate>Wed, 23 Dec 2026 14:00:34 -0600</pubDate>
+  <comments>https://lobste.rs/s/s1pwtn/shellvetica_font_operating_system</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/s1pwtn/shellvetica_font_operating_system"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>programming</category>
+</item>
+<item>
+  <title>TheA1200 from a power user's perspective</title>
+  <link>https://datagubbe.se/emu1200/</link>
+  <guid>https://lobste.rs/s/de2kev</guid>
+  <author>datagubbe.se via classichasclass</author>
+  <pubDate>Thu, 24 Dec 2026 14:23:55 -0600</pubDate>
+  <comments>https://lobste.rs/s/de2kev/thea1200_from_power_user_s_perspective</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/de2kev/thea1200_from_power_user_s_perspective"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>virtualization</category>
+  <category>retrocomputing</category>
+</item>
+<item>
+  <title>Ruby 4.1.0 Released</title>
+  <link>https://www.ruby-lang.org/en/news/2026/12/25/ruby-4-1-0-released/</link>
+  <guid>https://lobste.rs/s/nzyzma</guid>
+  <author>ruby-lang.org via thomas0</author>
+  <pubDate>Fri, 25 Dec 2026 07:56:29 -0600</pubDate>
+  <comments>https://lobste.rs/s/nzyzma/ruby_4_1_0_released</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/nzyzma/ruby_4_1_0_released"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>ruby</category>
+</item>
+<item>
+  <title>What the hell happened to SkyMall's IP addresses?</title>
+  <link>https://quin.fyi/posts/skymall.html</link>
+  <guid>https://lobste.rs/s/92kjv2</guid>
+  <author>quin.fyi by Quin</author>
+  <pubDate>Wed, 23 Dec 2026 11:31:31 -0600</pubDate>
+  <comments>https://lobste.rs/s/92kjv2/what_hell_happened_skymall_s_ip_addresses</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/92kjv2/what_hell_happened_skymall_s_ip_addresses"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>networking</category>
+</item>
+<item>
+  <title>Hundreds of papers include randomly generated data (follow-up)</title>
+  <link>https://arstechnica.com/science/2026/12/researchers-find-many-papers-have-randomly-generated-data/</link>
+  <guid>https://lobste.rs/s/w6ry5b</guid>
+  <author>arstechnica.com via drmorr</author>
+  <pubDate>Wed, 23 Dec 2026 23:58:33 -0600</pubDate>
+  <comments>https://lobste.rs/s/w6ry5b/hundreds_papers_include_randomly</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/w6ry5b/hundreds_papers_include_randomly"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>science</category>
+</item>
+<item>
+  <title>Distrobox 2.0.0 released (rewritten in Go)</title>
+  <link>https://www.phoronix.com/news/Distrobox-2.0-Released</link>
+  <guid>https://lobste.rs/s/ybywia</guid>
+  <author>phoronix.com via alemi</author>
+  <pubDate>Fri, 25 Dec 2026 06:41:56 -0600</pubDate>
+  <comments>https://lobste.rs/s/ybywia/distrobox_2_0_0_released_rewritten_go</comments>
+  <description>&lt;p&gt;&lt;a href="https://lobste.rs/s/ybywia/distrobox_2_0_0_released_rewritten_go"&gt;Comments&lt;/a&gt;&lt;/p&gt;</description>
+  <category>linux</category>
+  <category>release</category>
+</item>
+  </channel>
+</rss>
