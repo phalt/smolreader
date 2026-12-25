@@ -8,7 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from smolreader import paths, rank
-from smolreader.config.file import ConfigError, load
+from smolreader.config.file import ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
@@ -155,7 +155,10 @@ class Reader:
         draft = self.drafts.load(key)
         if draft is None:
             raise LookupError(f"no draft for {key}")
-        writer = Writer(self._saves, load(self._config_dir), self._config_dir / "templates")
+        config = load(self._config_dir)
+        if config.vault is None:
+            raise ConfigError(f"No vault in {config_path(self._config_dir)}")
+        writer = Writer(self._saves, config.vault, config.folder, self._config_dir / "templates")
         return writer.save(draft, self.now().astimezone().date())
 
     def _discussions(self, story: Story | None) -> list[Link]:

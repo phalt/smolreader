@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from smolreader import writer
-from smolreader.config.file import Config, ConfigError
+from smolreader.config.file import ConfigError
 from smolreader.model import Article, Highlight, UrlKey
 from smolreader.store import files
 from smolreader.store.drafts import Draft
@@ -45,7 +45,7 @@ class Home:
         self.vault.mkdir(parents=True)
 
     def save(self, draft: Draft, day: date = DAY_1) -> Path:
-        return Writer(Saves(self.data), Config(self.vault), Path("/no-templates")).save(draft, day)
+        return Writer(Saves(self.data), self.vault, "Reading", Path("/no-templates")).save(draft, day)
 
     def files(self) -> list[Path]:
         """All files in the vault, hidden ones too."""
