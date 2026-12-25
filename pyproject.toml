@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
+    "httpx>=0.28",
     "typer>=0.29",
 ]
 
@@ -39,3 +40,4 @@ name = "The network and pydefuddle stay inside adapter modules"
 type = "forbidden"
 source_modules = ["smolreader"]
 forbidden_modules = ["httpx", "pydefuddle"]
+ignore_imports = ["smolreader.fetch -> httpx"]
