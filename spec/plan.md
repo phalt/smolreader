@@ -73,12 +73,13 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [ ] Files: `tui/`, themes and Smol (from smolscribe), `tests/e2e/`. Dependency: `textual`.
 - [ ] The screens match `smolreader-mock.png` at 80 columns, with the Later and Notes rows added. `/` filters the titles (D15).
 - [ ] Unit: `to_blocks` on headings, lists, tables, quotes, code and footnotes.
-- [ ] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll, save, open the browser, hide, add to Later. Paul approves the screenshots.
+- [ ] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll with `j` and `k` (D19), save, open the browser, hide, add to Later. Paul approves the screenshots.
 - [ ] Perf: key delay in a 10,000 word article, and in the list while `pydefuddle` reads a page of 1.1 MB. Fails at 100 ms.
 
 ## R5. Highlights and notes
 
-- [ ] Prototype first, because this is the riskiest interaction. `j` and `k` by sentence makes a 4,000 word article about 200 key presses. Compare two variants in a spike: the sentence cursor is always on, or it appears only after `v` and `j` and `k` scroll. Paul picks one.
+- [x] Prototype: PR 3 compared a cursor that is always on with one that `v` shows. Paul chose `v` (D19).
+- [ ] Unit: each key in D19, in each state: no cursor, cursor, selection.
 - [ ] Unit: mouse and key selection on bold text, links and wrapped lines give the same quote.
 - [ ] Unit: an inline note in a paragraph, a list, a table and a quote does not break the block in the saved file.
 - [ ] Live: highlight and note an article, quit, open it again, save. The links and callouts work in Obsidian.
@@ -94,7 +95,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 ## R7. Summary and tags
 
 - [ ] Files: `assist.py` (from smolscribe `summary/ollama.py`).
-- [ ] Unit: a fake Ollama server that is off, has no model, stops halfway, fills the context or sends a reply that does not match the schema.
+- [x] Unit: a fake Ollama server that is off, has no model, stops halfway, fills the context or sends a reply that does not match the schema.
 - [ ] Live: Paul reads 10 summaries beside their articles and finds no invented facts.
 - [ ] Perf: the reader still scrolls while a summary runs. Fails at 100 ms.
 

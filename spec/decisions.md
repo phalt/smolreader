@@ -119,6 +119,19 @@ Amends §6. [`smolreader-mock.png`](smolreader-mock.png) is the mock that the ha
 
 The sites in the mock are examples. D13 has the real ones.
 
+## D19. The sentence cursor appears on demand (Decided by Paul, 2026-12-25)
+
+Amends §5.5. Paul chose this after the spike in [PR 3](https://github.com/phalt/smolreader/pull/3). The page stays clean while you read.
+
+- `j` and `k` scroll three lines.
+- `v` shows the cursor on the first sentence in view. Then `j` and `k` move it by sentence, and `h` highlights that sentence.
+- A second `v` starts a selection. `w` and `b` change its end by one word, and `h` highlights it.
+- `Esc` hides the cursor. When no cursor shows, `Esc` goes back to the list.
+- `i` with no cursor and no mouse selection shows the cursor. It does not guess a sentence. (Default)
+- The mouse works as in §5.5.
+
+D17 and D18 belong to R3.
+
 ## D16. One writer for each file (Default, 2026-12-25)
 
 Amends §4, §5.8, D8, D9. The parts are built in parallel, so no two parts share a stored file or its format.
