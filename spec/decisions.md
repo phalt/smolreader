@@ -17,7 +17,7 @@ The first eight rows come from [`spikes/live_sites.py`](../spikes/live_sites.py)
 | Do the sites support `ETag`? | Only Lobsters sent `ETag` and `Last-Modified`. |
 | Do the feeds include the article text? | Bubbles did for 20 of 30 entries (over 200 words). The other two never did. |
 | How many linked articles can we read? | 74 of 85 (87%). Hacker News 25 of 30, Lobsters 21 of 25, Bubbles 28 of 30. The failures were paywalls (Reuters, NYT), X, YouTube, a status page, a dead host, a bot check that answers HTTP 200, and very short posts. |
-| How long does `pydefuddle` take? | 0.05 s to 0.9 s for four normal pages. 3.5 s for a page of 1.1 MB. |
+| How long does `pydefuddle` take? | 0.02 s to 0.9 s for four smaller pages. 3.5 s for a page of 1.1 MB. |
 | Is the new `pydefuddle` on PyPI? | No. PyPI has 0.1.0, which is the old converter. `main` has the 0.2.0 code that passes all 250 Defuddle test pages. |
 | Is the name `smolreader` free on PyPI? | Yes, `pypi.org/pypi/smolreader/json` returns 404. |
 
