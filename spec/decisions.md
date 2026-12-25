@@ -84,9 +84,12 @@ Amends §2 (constraint 2), §5.8. This differs from smolscribe D5.
 
 Confirms §5.8. Pages disappear, so the file keeps the text. There is one save key and no setting for this.
 
+## D11. Pages with no feed stay in v1 (Decided by Paul, 2026-12-25)
+
+Confirms §1, §5.1. The recommendation was to move them after v1. The work is its own PR (R9), because `find_links` is the least proven part. R9 lands before R8, which finishes v1.
+
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| O4 | Do pages with no feed belong in v1? | Move them after v1. It is the least proven part: 3 of 4 made-up layouts. |
 | O5 | Which sites does Paul follow, and does a reader export them as OPML? | Test the parsers on that list before R2. Add a one-time OPML import if there are more than about 20. |

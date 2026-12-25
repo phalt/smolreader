@@ -16,8 +16,8 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | R5 | Highlights and notes | R4 | yes, keys and screens |
 | R6 | Add sites in the app | R4 | yes, screens |
 | R7 | Summary and tags | R5 | yes, screens and summaries |
-| R8 | Settings and doctor | R7 | yes, screens |
-| R9 | Pages with no feed | R6, O4 | yes, screens |
+| R9 | Pages with no feed | R6 | yes, screens |
+| R8 | Settings and doctor | R7, R9 | yes, screens |
 
 R2 and R3 are independent and can run at the same time. R2 owns `model.py`, `urls.py`, `rank.py`, `sites/`, `fetch.py` and the snapshots. R3 owns `extract.py`, `writer.py` and the drafts, and lands its types in `model.py` after R2.
 
@@ -83,14 +83,14 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [ ] Live: Paul reads 10 summaries beside their articles and finds no invented facts.
 - [ ] Perf: the reader still scrolls while a summary runs. Fails at 100 ms.
 
-## R8. Settings and doctor
-
-- [ ] The settings screen changes the vault, theme, model and mascot. `smolreader doctor` checks the vault, the sites and Ollama.
-- [ ] Live: a clean install on Paul's Mac with `uv tool install`.
-- [ ] Perf: the app opens from stored files in under 0.5 s.
-
 ## R9. Pages with no feed
 
 - [ ] `find_links` on 10 real pages with no feed, saved as fixtures. The right group is first on at least 7 and in the first three on all 10.
 - [ ] Live: Paul adds 2 sites with no feed.
 - [ ] Perf: none. It is one request.
+
+## R8. Settings and doctor
+
+- [ ] The settings screen changes the vault, theme, model and mascot. `smolreader doctor` checks the vault, the sites and Ollama.
+- [ ] Live: a clean install on Paul's Mac with `uv tool install`.
+- [ ] Perf: the app opens from stored files in under 0.5 s.
