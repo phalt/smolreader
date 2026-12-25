@@ -10,7 +10,7 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | --- | --- | --- | --- |
 | R0 | Repository, checks, spec | none | yes |
 | R1 | Live site spike | none | no |
-| R2 | Feeds, duplicates, order, `smolreader list` | R1, O1, O5 | no |
+| R2 | Feeds, duplicates, order, `smolreader list` | R1, O5 | no |
 | R3 | Read and save, no model | R0, O2, O3 | the saved files |
 | R4 | List and reader screens, Smol | R2, R3 | yes, screens |
 | R5 | Highlights and notes | R4 | yes, keys and screens |
@@ -28,7 +28,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [x] `main` exists and is the default branch. The repository is private.
 - [x] `make check` passes: ruff, ty, import-linter, pytest. The import contract fails on a probe `import httpx`.
 - [x] `uv run smolreader --version` prints `smolreader 0.0.0`.
-- [ ] CI is green on the PR.
+- [x] CI is green on the PR (PR 1).
 
 ## R1. Live site spike
 
@@ -40,6 +40,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [ ] Files: `model.py`, `urls.py`, `rank.py`, `sites/feed.py`, `fetch.py`, `store/snapshots.py`, `store/events.py`, `config/`, `api.py`, `cli.py`. Dependencies: `httpx`, `feedparser`, `tomlkit`.
 - [ ] Unit: `parse_feed` on a saved response from each of the three sites and from Paul's sites. `url_key` on the 12 pairs from the handoff. `merge` and `balanced` on the five cases in §5.3.
 - [ ] Unit: a site that fails, times out or sends a broken feed keeps its last good list and is marked.
+- [ ] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8).
 - [ ] Unit: escape codes and Rich markup in a title print as plain text (constraint 7).
 - [ ] Live: `smolreader list` shows today's stories. A link on Hacker News and Lobsters appears once with both tags.
 - [ ] Perf: `smolreader list` from stored files, 20 sites with 30 stories each. Fails at 0.5 s. A refresh of 20 sites fails at 10 s.
@@ -56,7 +57,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 
 - [ ] Files: `tui/`, themes and Smol (from smolscribe), `tests/e2e/`. Dependency: `textual`.
 - [ ] Unit: `to_blocks` on headings, lists, tables, quotes, code and footnotes.
-- [ ] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll, save, open the browser, hide. Paul approves the screenshots.
+- [ ] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll, save, open the browser, hide, add to Later. Paul approves the screenshots.
 - [ ] Perf: key delay in a 10,000 word article, and in the list while `pydefuddle` reads a page of 1.1 MB. Fails at 100 ms.
 
 ## R5. Highlights and notes

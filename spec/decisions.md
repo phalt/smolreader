@@ -63,11 +63,17 @@ The handoff does not mention images. The reader shows `[image: alt text]`. The s
 
 Amends §5.3, §6. The handoff has a gap. An article leaves the list after 14 days. Its draft stays on disk when it has a highlight or a note, but no screen shows it. The sidebar gets a **Notes** row that lists every article with a highlight or a note that is not in the vault.
 
+## D8. Stories stay 14 days, and Later never expires (Decided by Paul, 2026-12-25)
+
+Amends §4, §5.3, §6. A story can leave the Hacker News front page in hours.
+
+- `sites/<site id>.json` holds every story fetched from the site in the last 14 days, not only the last list. A refresh updates the rank of a story that is still on the site. A story that left keeps its last rank and sinks with age.
+- `l` puts a story in **Later**, or takes it out. `events.jsonl` records both. Later is a row in the sidebar. A story in Later never expires, so its sighting stays in the site file after 14 days.
+
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| O1 | A story leaves the Hacker News front page in hours. §4 keeps only the last list from a site, but §5.3 says that stories stay 14 days. Which one? | Keep every fetched story for 14 days, and add a **Later** list that never expires. |
 | O2 | You save, then add a note the next day. §5.8 adds a dated section at the end. | Write the file again when it is byte for byte what smolreader wrote. Add at the end only when you edited it. This changes constraint 2. |
 | O3 | Does a save always include the full article? | Yes, as §5.8 says. Pages disappear. |
 | O4 | Do pages with no feed belong in v1? | Move them after v1. It is the least proven part: 3 of 4 made-up layouts. |
