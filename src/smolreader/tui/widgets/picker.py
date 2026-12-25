@@ -73,7 +73,8 @@ class Picker[T](ScrollView, can_focus=True):
             text = Text(self.empty if y == 0 and not self.items else "", colors.dim)
         text.truncate(width, overflow="ellipsis")
         text.end = ""
-        text.style = self.rich_style + self.app.console.get_style(text.style)
+        # Rich draws a text with no spans without its style.
+        text.stylize_before(self.rich_style + self.app.console.get_style(text.style))
         return Strip(text.render(self.app.console)).adjust_cell_length(width, self.rich_style)
 
     def on_focus(self) -> None:

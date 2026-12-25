@@ -2,7 +2,7 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader is not finished. It can print the stories from your sites and save an article. It has no screens yet. [spec/plan.md](spec/plan.md) shows what comes next.
+smolreader is not finished. You can read and save articles. You cannot highlight or write notes in the app yet. [spec/plan.md](spec/plan.md) shows what comes next.
 
 ## Follow sites
 
@@ -35,7 +35,26 @@ url = "https://paulwrites.software/feed.xml"
 limit = 10           # the most stories to read, 30 if you leave it out
 ```
 
-Then print the stories:
+Then start the app:
+
+```sh
+uv run smolreader
+```
+
+| Key | Does |
+| --- | --- |
+| `j` `k` `Enter` `Esc` | move or scroll, read, go back |
+| `Left` `Right` | the sites, the articles |
+| `s` | save the article in your vault |
+| `l` | put the article in Later, or take it out |
+| `x` | hide the article |
+| `d` `o` | open the discussion or the page in your browser |
+| `e` | open the saved file in `$VISUAL` or `$EDITOR` |
+| `/` | find a title in the list |
+| `r` | refresh |
+| `?` `q` | show all keys, quit |
+
+You can also print the stories:
 
 ```sh
 uv run smolreader list              # all sites, one row for each article

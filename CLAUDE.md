@@ -24,6 +24,9 @@ Paul wants every build task to use the pstack `poteto-mode` skill. Only Paul can
 - `make install` installs the project and turns on the pre-push hook in `scripts/hooks/`.
 - `make check` runs ruff, ty, import-linter and pytest. CI and the pre-push hook run it. Never use `git push --no-verify`.
 - `make format` formats and fixes lint.
+- `uv run python -m tests.tui.screens <folder>` saves an SVG of each screen at the three sizes. Add a new screen to `SCREENS` in that file.
+- `uv run python -m tests.e2e.key_delay` measures the key delay in the real app.
+- `tests/e2e/` runs the real command in a pseudo-terminal, with a web server on this computer.
 - `uv run spikes/<name>.py` runs a throwaway spike with its own inline dependencies.
 
 ## Rules

@@ -1,0 +1,165 @@
+"""Runs the real `smolreader` command in a pseudo-terminal, with real files and a web server on this computer.
+
+These tests read the screen, not the state of a widget.
+"""
+
+import time
+from pathlib import Path
+
+import pytest
+
+from tests.demo import STORIES
+from tests.e2e.sites import Web, environment
+from tests.e2e.terminal import Terminal
+
+SIZES = [(80, 24), (100, 30), (160, 45)]
+FIRST, SECOND = "Writing a terminal emulator", "Why SQLite is enough for most things"
+
+
+def start(home: Path, size: tuple[int, int] = (80, 24)) -> Terminal:
+    return Terminal(home, size, env=environment(home))
+
+
+def ready(term: Terminal) -> None:
+    term.wait_for("All, 11 articles, updated ")
+
+
+def row(term: Terminal, text: str) -> str:
+    return next((line for line in term.lines() if text in line), "")
+
+
+def article(term: Terminal) -> list[str]:
+    """Without the scroll bar."""
+    return [line[:75].rstrip() for line in term.lines()[2:-2]]
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_refresh_read_save_and_go_back(home: Path, web: Web, size: tuple[int, int]):
+    with start(home, size) as term:
+        ready(term)
+        assert "› " + FIRST in term.text()
+        assert row(term, FIRST).split()[-4:] == ["HN", "L", "B", "11h"]
+        assert "[red]A list[/red]" in term.text()
+        assert all(line.rstrip() == line and len(line) <= size[0] for line in term.lines())
+
+        term.press("j", "enter")
+        term.wait_for("I have shipped the same boring database")
+        assert "127.0.0.1, 1 min" in term.lines()[0]
+        before = article(term)
+        term.press("j")
+        if size[1] < 45:  # The whole article is on the largest screen.
+            assert article(term)[:-3] == before[3:]
+            term.press("k")
+        assert article(term) == before
+        term.press("G")
+        assert "Measure your own writes" in term.text()
+
+        term.press("s")
+        term.wait_for("Saved: ")
+        [note] = home.glob("Documents/Obsidian Vaults/My Vault/Reading/Articles from the web/*.md")
+        assert note.name.endswith(f" {SECOND}.md")
+        assert "Writes from many machines are the real limit." in note.read_text()
+
+        term.press("escape")
+        ready(term)
+        assert "› " + SECOND in term.text()
+
+        term.press("left", "down", "down", "down")
+        term.wait_for("Saved, 1 article")
+        assert SECOND in term.text()
+        term.press("enter", "e")
+        term.settle(1, 2)
+        assert (home / "editor.txt").read_text() == f"{note}\n"
+        term.wait_for("Saved, 1 article")
+
+
+def test_the_browser_hide_later_and_find(home: Path, web: Web):
+    with start(home) as term:
+        ready(term)
+        term.press("d", "o")
+        term.settle(1, 2)
+        assert sorted((home / "browser.txt").read_text().split()) == [f"{web.url}/2", f"{web.url}/talk/hn/2"]
+
+        term.press("x")
+        term.wait_for("All, 10 articles")
+        assert FIRST not in term.text()
+        assert "› " + SECOND in term.text()
+
+        term.press("l")
+        term.wait_for("Added to Later")
+        term.press("left", "down")
+        term.wait_for("Later, 1 article,")
+        assert SECOND in term.text()
+        term.press("up", "right", "/", *"synth", "enter")
+        term.wait_for("All, 1 of 10 articles")
+        assert "› Fixing a 40 year old synth" in term.text()
+        assert SECOND not in term.text()
+        term.press("escape")
+        term.wait_for("All, 10 articles")
+
+    with start(home) as again:
+        again.wait_for("All, 10 articles")
+        again.press("left", "down")
+        again.wait_for("Later, 1 article,")
+
+
+def test_a_bad_site_does_not_stop_the_others(home: Path, web: Web):
+    web.broken.add("bubbles")
+    with start(home) as term:
+        term.wait_for("Bubbles !")
+        term.wait_for("All, 8 articles, updated ")
+        term.press("left", *["down"] * 6)
+        term.wait_for("Bubbles, 0 articles")
+        assert "503" in term.lines()[0]
+
+
+def test_a_slow_site_does_not_stop_reading_or_the_exit(home: Path, web: Web):
+    web.slow |= {"/feed/paul-writes", "/2"}
+    with start(home) as term:
+        term.wait_for("All, 11 articles, updating")
+        term.press("enter")
+        term.wait_for("Loading")
+        term.press("escape")
+        term.wait_for("› " + FIRST)
+        term.press("j", "enter")
+        term.wait_for("I have shipped the same boring database")
+        begin = time.monotonic()
+        term.press("ctrl+q")
+        term.process.wait(5)
+        assert time.monotonic() - begin < 2
+
+
+def test_a_page_with_no_article_says_why(home: Path, web: Web):
+    web.articles["/2"] = "Members only."
+    with start(home) as term:
+        ready(term)
+        term.press("enter")
+        term.wait_for("No article text")
+        term.press("escape", "s")
+        term.wait_for("No article text")
+
+
+def test_an_error_in_the_files_is_one_line(home: Path, web: Web):
+    config = home / ".config/smolreader"
+    (config / "config.toml").write_text('theme = "nope"\n')
+    with start(home) as term:
+        term.wait_for("No theme nope")
+        ready(term)
+        term.press("s")
+        term.wait_for("No vault in")
+    (config / "sites.toml").write_text("[[site]]\n")
+    with start(home) as term:
+        term.settle(1, 5)
+        assert term.process.wait(5) == 1
+        assert "sites.toml" in term.text()
+        assert "Traceback" not in term.text()
+
+
+def test_no_sites(home: Path, web: Web):
+    (home / ".config/smolreader/sites.toml").unlink()
+    with start(home) as term:
+        term.wait_for("No sites")
+
+
+def test_the_demo_has_the_stories_that_the_tests_name():
+    assert [STORIES[number][0] for number in (2, 0)] == [FIRST, SECOND]

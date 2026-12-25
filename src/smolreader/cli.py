@@ -60,7 +60,10 @@ def list_stories(
     if as_json:
         typer.echo(json.dumps([_story_json(story) for story in stories], ensure_ascii=False, indent=2))
         return
-    rows = [(lists.tags(story, sites.values()), labels.age(posted_at(story), reader.now()), story.sightings[0].title) for story in stories]
+    rows = [
+        (lists.tags(story, sites.values()), labels.age(posted_at(story), reader.now()), story.sightings[0].title)
+        for story in stories
+    ]
     width = max((len(tags) for tags, _, _ in rows), default=0)
     for tags, age, title in rows:
         typer.echo(f"{tags:{width}}  {age:>4}  {title}")

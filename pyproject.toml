@@ -23,6 +23,7 @@ smolreader = "smolreader.cli:app"
 dev = [
     "import-linter>=2.17",
     "pytest>=9",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.7",
     "ty>=1.4.0",
 ]

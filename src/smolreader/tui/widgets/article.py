@@ -21,13 +21,13 @@ from smolreader.tui.theme import colors
 
 SCROLL_LINES = 3
 MAX_WIDTH = 80
-"""Longer lines are hard to read."""
+"""Longer lines are hard to read. `max-width` below adds the padding and the scroll bar."""
 
 
 class ArticleView(ScrollView, can_focus=True):
     DEFAULT_CSS = """
     ArticleView {
-        width: 1fr; height: 1fr; padding: 0 1 0 3; overflow-x: hidden; overflow-y: scroll;
+        width: 1fr; max-width: 85; height: 1fr; padding: 0 1 0 3; overflow-x: hidden; overflow-y: scroll;
         scrollbar-size-vertical: 1; scrollbar-color: $panel; scrollbar-background: $background;
         scrollbar-color-hover: $primary; scrollbar-background-hover: $background;
         scrollbar-color-active: $primary; scrollbar-background-active: $background;
@@ -130,7 +130,8 @@ class ArticleView(ScrollView, can_focus=True):
     def _text(self, index: int) -> Text:
         if index not in self._texts:
             prose = self._proses[index]
-            text = Text(prose.text, self.rich_style + _style(prose))
+            text = Text(prose.text)
+            text.stylize(self.rich_style + _style(prose))
             for span in prose.spans:
                 text.stylize(_look(span.look, span.url), span.start, span.end)
             for highlight in self._highlights.get(prose.number, ()) if prose.number else ():

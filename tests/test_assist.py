@@ -149,10 +149,9 @@ def test_ignores_a_proxy_in_the_environment(ollama, monkeypatch):
     assert isinstance(call(ollama.url).run(), Assist)
 
 
-@pytest.mark.parametrize(
-    "url", [closed_port_url(), "file:///etc/passwd", "localhost:11434", "http://a..b", "http://127.0.0.1:1/é"]
-)
+@pytest.mark.parametrize("url", [None, "file:///etc/passwd", "localhost:11434", "http://a..b", "http://127.0.0.1:1/é"])
 def test_ollama_off_or_a_bad_address_is_unreachable(url):
+    url = url or closed_port_url()  # Not in the list above, because each process that runs tests needs the same names.
     assert failure(call(url).run()).reason == "unreachable"
 
 

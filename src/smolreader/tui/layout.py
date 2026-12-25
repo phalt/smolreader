@@ -70,9 +70,12 @@ def _wrapped(text: str, line: Line, width: int) -> Iterator[Row]:
 
 
 def _table(prose: Prose, width: int) -> list[Row]:
+    """A table with too many columns for the screen shows one cell on each line."""
     lines = [line for line in prose.lines if line.cells]
     sizes = [[cell_len(prose.text[start:end]) for start, end in line.cells] for line in lines]
     widths = _column_widths([max(column) for column in zip(*sizes, strict=False)], width)
+    if sum(widths) + COLUMN_GAP * (len(widths) - 1) > width:
+        return [row for line in lines for row in _stacked(prose.text, line, width)]
     rows = []
     for line in lines:
         columns = []
@@ -83,6 +86,12 @@ def _table(prose: Prose, width: int) -> list[Row]:
         height = max(len(column) for column in columns)
         rows += [Row("", tuple(column[y] for column in columns if y < len(column))) for y in range(height)]
     return rows
+
+
+def _stacked(text: str, line: Line, width: int) -> Iterator[Row]:
+    for number, cell in enumerate(line.cells):
+        before = "  " if number else ""
+        yield from _wrapped(text, Line((cell,), before, "  "), width)
 
 
 def _column_widths(wanted: list[int], width: int) -> list[int]:

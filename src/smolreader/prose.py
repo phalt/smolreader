@@ -109,16 +109,18 @@ class _Walk:
                     self._gap()
                 case "tr_open":
                     row = []
+                case "th_close" if row:
+                    self._spans.append(Span(*row[-1], "bold"))
                 case "tr_close":
                     self._add(row or [])
                     row = None
-                case "inline" if row is None:
-                    for cell in self._inline(token.children or []):
-                        self._add([cell])
                 case "inline":
-                    # A line break in a table cell is a space, because a row is one line.
-                    cells = self._inline(token.children or [], in_table=True)
-                    row.extend(cells)
+                    cells = self._inline(token.children or [], in_table=row is not None)
+                    if row is not None:
+                        row += cells
+                        continue
+                    for cell in cells:
+                        self._add([cell])
                 case "fence" | "code_block":
                     self._gap()
                     for line in token.content.rstrip("\n").split("\n"):
@@ -164,7 +166,9 @@ class _Walk:
             self._add([(start, end)])
 
     def _inline(self, tokens: Sequence[Token], in_table: bool = False) -> list[tuple[int, int]]:
-        """Writes the text, and gives the position of each line."""
+        """Writes the text, and gives the position of each line. A line break in a table is a space, because a
+        row is one line.
+        """
         start, _ = self._write("")
         lines: list[tuple[int, int]] = []
         opened: list[tuple[str, int, str]] = []
