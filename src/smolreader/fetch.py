@@ -77,7 +77,8 @@ class Fetcher:
         try:
             with self._client.stream("GET", url, headers=headers) as response:
                 return self._read(response, deadline)
-        except (httpx.HTTPError, httpx.InvalidURL) as error:
+        # httpx raises UnicodeError for a host name that it cannot encode, such as `a..b`.
+        except (httpx.HTTPError, httpx.InvalidURL, UnicodeError) as error:
             return FetchFailed("unreachable", str(error) or type(error).__name__)
 
     def _read(self, response: httpx.Response, deadline: float) -> Fetched:
