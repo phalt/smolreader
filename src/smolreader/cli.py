@@ -5,11 +5,21 @@ from typing import Annotated
 import typer
 
 from smolreader import __version__
-from smolreader.api import Reader, SitesError
-from smolreader.model import Site, Story
+from smolreader.api import ConfigError, Reader, SitesError
+from smolreader.model import NoArticle, Site, Story
 from smolreader.rank import posted_at
+from smolreader.urls import is_web_url
 
 app = typer.Typer()
+
+_NO_ARTICLE = {
+    "unreachable": "No reply",
+    "blocked": "Blocked",
+    "too_big": "Page too big",
+    "not_html": "Not a web page",
+    "unreadable": "Cannot read the page",
+    "too_little_text": "No article text",
+}
 
 
 def _print_version(value: bool) -> None:
@@ -54,6 +64,21 @@ def list_stories(
     width = max((len(tags) for tags, _, _ in rows), default=0)
     for tags, age, title in rows:
         typer.echo(f"{tags:{width}}  {age:>4}  {title}")
+
+
+@app.command()
+def save(url: Annotated[str, typer.Argument(help="The address of the article.", show_default=False)]) -> None:
+    """Save an article in your vault."""
+    if not is_web_url(url):
+        raise _fail(f"Not a web address: {url}")
+    try:
+        reader = Reader()
+        found = reader.read(url)
+        if isinstance(found, NoArticle):
+            raise _fail(f"{_NO_ARTICLE[found.reason]}: {url}")
+        typer.echo(reader.save(found.key))
+    except (SitesError, ConfigError, OSError) as error:
+        raise _fail(str(error)) from error
 
 
 def _fail(message: str) -> typer.Exit:

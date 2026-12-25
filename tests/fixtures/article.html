@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Why SQLite is enough</title>
+	<meta name="author" content="Jo Bloggs">
+	<meta property="article:published_time" content="2026-12-23T22:10:00-08:00">
+</head>
+<body>
+	<nav><a href="/">Home</a> <a href="/about">About</a></nav>
+	<article>
+		<h1>Why SQLite is enough</h1>
+		<p>I have shipped the same boring database for nine years. Writes from many machines are the real limit, and most small services never have many machines.</p>
+		<h2>What it does well</h2>
+		<ul>
+			<li>One file that you can copy.</li>
+			<li>No server that you must patch.</li>
+		</ul>
+		<blockquote><p>The best tool is the one that you already understand.</p></blockquote>
+		<p>Read the <a href="/limits">list of limits</a> before you move to a bigger database. Most of them are far away from what a small service needs.</p>
+		<pre><code class="language-python">db = sqlite3.connect("app.db")
+db.execute("PRAGMA journal_mode=WAL")</code></pre>
+	</article>
+	<footer>Copyright 2026</footer>
+</body>
+</html>

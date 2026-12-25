@@ -142,6 +142,37 @@ Amends §4, §5.8, D8, D9. The parts are built in parallel, so no two parts shar
 - `text.py` removes escape codes and control characters (constraint 7). Each parser calls it where remote text enters the app.
 - `NoArticle` has two more reasons, `too_big` and `unreadable`. `Assist` has the name of the model.
 
+## D17. How an article is read (Default, 2026-12-25)
+
+Amends §5.2, §5.4, §7, D3.
+
+- `markdown-it-py` splits an article into blocks. It is a new runtime dependency, but no new package, because `pydefuddle` and Textual install it. The reader and the saved file then agree on the block numbers.
+- `pydefuddle` starts again for each article, in a new process. The start takes about 0.7 s of the times below. `Esc` can stop it, but not the page request, which can take 20 s.
+- Two addresses are one draft only when the page names the other address and both texts have the same title and the same first 300 characters. Some sites give one canonical link to many pages. The first article that names an address is joined to it before anyone sees the other page, as §5.2 says.
+- A page that redirects to the home page of its site records no `same_as`.
+- When the page has no article, the longest feed text of the story is used.
+
+| Page | Size | Words | From the page response to the article |
+| --- | --- | --- | --- |
+| A post on Paul's blog | 14 KB | 387 | 0.7 s |
+| sqlite.org, When to use | 21 KB | 2,363 | 0.8 s |
+| jvns.ca, a post | 35 KB | 2,830 | 0.8 s |
+| danluu.com, Web bloat | 58 KB | 4,327 | 0.8 s |
+| Wikipedia, SQLite | 368 KB | 3,483 | 1.5 s |
+
+Median of three runs in a cloud session, with one page at a time.
+
+## D18. What a save writes (Default, 2026-12-25)
+
+Amends §5.8, D9.
+
+- The file name is `<date> <title>.md`. §4 shows the date and §5.8 does not.
+- A record in `saves.jsonl` also holds the notes and highlights that are in the file, so a later save knows which ones are new.
+- When the file is not where the last save put it, the next save makes a new file.
+- A rewrite keeps the first `saved` date, so a save with no change writes nothing.
+- When smolreader cannot know if a note is already in a file that you edited, it adds the note again. It never leaves one out.
+- After you edit the file, a new summary or new tags do not go in it. R7 decides that.
+
 ## Open questions
 
 None.

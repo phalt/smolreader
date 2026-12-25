@@ -2,7 +2,7 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader is not finished. It can print the stories from your sites, but it cannot open them yet. [spec/plan.md](spec/plan.md) shows what comes next.
+smolreader is not finished. It can print the stories from your sites and save an article. It has no screens yet. [spec/plan.md](spec/plan.md) shows what comes next.
 
 ## Follow sites
 
@@ -44,6 +44,21 @@ uv run smolreader list --json
 ```
 
 The list shows the last 14 days. One site also shows older posts that are still in its feed. smolreader asks each site at most once in 10 minutes.
+
+## Save an article
+
+1. Put the path of your vault in `~/.config/smolreader/config.toml`:
+
+	```toml
+	vault = "~/Documents/My Vault"
+	folder = "Reading"   # optional, a folder in the vault
+	```
+
+2. Run `smolreader save <url>`. It prints the path of the new file.
+
+Save the same article again to add your new highlights and notes. If you did not edit the file, smolreader writes it again. If you edited it, smolreader adds a dated section to the end and changes nothing else.
+
+To change the format of the file, copy [article.md.j2](src/smolreader/render/templates/article.md.j2) to `~/.config/smolreader/templates/` and edit the copy.
 
 ## Development
 
