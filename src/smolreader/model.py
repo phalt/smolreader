@@ -57,7 +57,7 @@ class Article:
 
 @dataclass(frozen=True)
 class NoArticle:
-    reason: Literal["unreachable", "blocked", "too_big", "not_html", "too_little_text"]
+    reason: Literal["unreachable", "blocked", "too_big", "not_html", "unreadable", "too_little_text"]
 
 
 Extraction = Article | NoArticle
@@ -81,3 +81,4 @@ class Assist:
 
     summary: str
     tags: tuple[str, ...]
+    model: str

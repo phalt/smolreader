@@ -2,7 +2,48 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader does nothing useful yet. [spec/plan.md](spec/plan.md) shows what is built and what comes next.
+smolreader is not finished. It can print the stories from your sites, but it cannot open them yet. [spec/plan.md](spec/plan.md) shows what comes next.
+
+## Follow sites
+
+Write your sites in `~/.config/smolreader/sites.toml`. Each site needs the address of its RSS or Atom feed.
+
+```toml
+[[site]]
+id = "hn"            # a-z, 0-9 and -
+name = "Hacker News"
+tag = "HN"           # at most 3 characters
+url = "https://news.ycombinator.com/rss"
+
+[[site]]
+id = "lobsters"
+name = "Lobsters"
+tag = "L"
+url = "https://lobste.rs/rss"
+
+[[site]]
+id = "bubbles"
+name = "Bubbles"
+tag = "B"
+url = "https://bubbles.town/feed"
+
+[[site]]
+id = "paul-writes"
+name = "Paul Writes"
+tag = "PW"
+url = "https://paulwrites.software/feed.xml"
+limit = 10           # the most stories to read, 30 if you leave it out
+```
+
+Then print the stories:
+
+```sh
+uv run smolreader list              # all sites, one row for each article
+uv run smolreader list --site hn    # one site, in its own order
+uv run smolreader list --json
+```
+
+The list shows the last 14 days. One site also shows older posts that are still in its feed. smolreader asks each site at most once in 10 minutes.
 
 ## Development
 

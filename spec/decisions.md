@@ -127,7 +127,7 @@ Amends §4, §5.8, D8, D9. The parts are built in parallel, so no two parts shar
 - `saves.jsonl` holds `save_started` and `saved`. Only the code that saves writes it.
 - `store/files.py` has the only functions that write in the data folder. A replaced file has the old bytes or the new bytes. A log line that a crash cuts is skipped.
 - `text.py` removes escape codes and control characters (constraint 7). Each parser calls it where remote text enters the app.
-- `NoArticle` has one more reason, `too_big`.
+- `NoArticle` has two more reasons, `too_big` and `unreadable`. `Assist` has the name of the model.
 
 ## Open questions
 

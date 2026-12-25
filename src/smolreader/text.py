@@ -3,7 +3,7 @@
 import re
 
 _ESCAPES = re.compile(
-    r"(?:\x1b\]|\x9d).*?(?:\x07|\x1b\\|\x9c)"  # OSC, for example a title change or a link
+    r"(?:\x1b\]|\x9d)[^\x07\x1b\x9c\x9d]*(?:\x07|\x1b\\|\x9c)"  # OSC, for example a title change or a link
     r"|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]"  # CSI, for example a colour or a cursor move
     r"|\x1b.",
     re.DOTALL,

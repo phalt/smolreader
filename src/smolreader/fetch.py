@@ -68,9 +68,10 @@ class Fetcher:
         if not is_web_url(url):
             return FetchFailed("unreachable", "not an http or https address")
         headers = {}
-        if etag:
+        # A header can hold only ASCII. A site can send other text in these.
+        if etag and etag.isascii():
             headers["If-None-Match"] = etag
-        if last_modified:
+        if last_modified and last_modified.isascii():
             headers["If-Modified-Since"] = last_modified
         deadline = time.monotonic() + self.timeout_s
         try:
