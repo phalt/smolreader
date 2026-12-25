@@ -62,12 +62,15 @@ name = "Each layer imports only the layers below it"
 type = "layers"
 layers = [
     "smolreader.cli",
+    "smolreader.tui",
     "smolreader.api",
+    "smolreader.lists",
     "smolreader.writer | smolreader.extract",
     "smolreader.render",
     "smolreader.sites | smolreader.config",
     "smolreader.rank | smolreader.fetch",
     "smolreader.store",
-    "smolreader.blocks | smolreader.urls | smolreader.text | smolreader.paths",
+    "smolreader.prose",
+    "smolreader.blocks | smolreader.urls | smolreader.text | smolreader.paths | smolreader.labels",
     "smolreader.model",
 ]

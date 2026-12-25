@@ -1,21 +1,22 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smolreader import paths, rank
+from smolreader import lists, paths, rank
 from smolreader.config.file import ConfigError, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
+from smolreader.lists import Entry, Listing, Place
 from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
-from smolreader.store.events import EventLog
+from smolreader.store.events import EventLog, Marks
 from smolreader.store.saves import Saves
 from smolreader.store.snapshots import SnapshotStore
 from smolreader.urls import url_key
@@ -49,14 +50,16 @@ class Reader:
         self._saves = Saves(data_dir)
         self._config_dir = config_dir
 
-    def refresh(self) -> None:
-        """Asks each site that is due. A bad site does not stop the others."""
+    def refresh(self, done: Callable[[Site], None] = lambda site: None) -> int:
+        """Asks each site that is due, and gives their number. A bad site does not stop the others. Calls `done` after
+        each site, in another thread.
+        """
         now = self.now()
         due = [site for site in self.sites if is_due(self._snapshots.read(site.id), site, now)]
         if not due:
-            return
+            return 0
 
-        def one(site: Site) -> None:
+        def ask(site: Site) -> None:
             with self._snapshots.lock(site.id):
                 old = self._snapshots.read(site.id)
                 if not is_due(old, site, now):
@@ -67,9 +70,55 @@ class Reader:
                 # Read after the reply, because you can put a story in Later while the site is slow.
                 self._snapshots.write(site.id, updated(old, site, fetched, now, self.events.read()))
 
+        def one(site: Site) -> None:
+            ask(site)
+            done(site)
+
         with Fetcher() as fetcher, ThreadPoolExecutor(REFRESH_THREADS) as pool:
             for _ in pool.map(one, due):
                 pass
+        return len(due)
+
+    def places(self) -> list[Place]:
+        """The rows of the sidebar."""
+        sites = [Place("site", site.name, site.id) for site in self.sites]
+        return [lists.ALL, lists.LATER, lists.NOTES, lists.SAVED, *sites]
+
+    def listing(self, place: Place) -> Listing:
+        marks = self.events.read()
+        if place.kind == "site":
+            snapshot = self._snapshots.read(place.site_id)
+            entries = [lists.from_story(s, marks, self.sites, place.site_id) for s in self.site_stories(place.site_id)]
+            return Listing(tuple(entries), snapshot.checked_at, snapshot.error)
+        if place.kind == "notes":
+            return Listing(tuple(self._notes(marks)))
+        if place.kind == "saved":
+            return Listing(tuple(self._saved(marks)))
+        stories = self.all_stories() if place.kind == "all" else self._later(marks)
+        checked = [self._snapshots.read(site.id).checked_at for site in self.sites]
+        entries = [lists.from_story(story, marks, self.sites) for story in stories]
+        return Listing(tuple(entries), max(filter(None, checked), default=None))
+
+    def _later(self, marks: Marks) -> list[Story]:
+        later = [story for story in self._stories() if story.key in marks.later]
+        return sorted(later, key=rank.posted_at, reverse=True)
+
+    def _notes(self, marks: Marks) -> Iterator[Entry]:
+        stories, records = self._by_key(), self._saves.records()
+        for draft in self.drafts.with_notes():
+            if lists.has_unsaved_notes(draft, records, _read):
+                yield lists.from_draft(draft, stories, marks, self.sites)
+
+    def _saved(self, marks: Marks) -> Iterator[Entry]:
+        stories = self._by_key()
+        for record in lists.last_saves(self._saves.records()):
+            if draft := self.drafts.load(record.key):
+                yield lists.from_draft(draft, stories, marks, self.sites, record.saved)
+
+    def saved_path(self, url: str) -> Path | None:
+        """Where the last save put the article. You can move or delete that file."""
+        keys = {draft.article.key for draft in self._drafts_of(url_key(url))}
+        return next((r.path for r in lists.last_saves(self._saves.records()) if r.key in keys), None)
 
     def errors(self) -> dict[str, str]:
         """Why the last refresh of a site failed, by site ID."""
@@ -84,7 +133,7 @@ class Reader:
         snapshot, marks, now = self._snapshots.read(site_id), self.events.read(), self.now()
         recent = [sighting for sighting in snapshot.gone if now - sighting.posted_at <= rank.MAX_AGE]
         gone = sorted(recent, key=lambda sighting: sighting.posted_at, reverse=True)
-        stories = {story.key: story for story in self._stories()}
+        stories = self._by_key()
         keys = dict.fromkeys(marks.main_key(sighting.key) for sighting in (*snapshot.live, *gone))
         return [stories[key] for key in keys if key in stories]
 
@@ -163,6 +212,9 @@ class Reader:
         sightings = story.sightings if story else ()
         return [Link(names[s.site_id], s.discussion_url) for s in sightings if s.discussion_url]
 
+    def _by_key(self) -> dict[UrlKey, Story]:
+        return {story.key: story for story in self._stories()}
+
     def _stories(self) -> list[Story]:
         snapshots = [self._snapshots.read(site.id) for site in self.sites]
         return rank.merge((s for snapshot in snapshots for s in (*snapshot.live, *snapshot.gone)), self.events.read())
@@ -170,3 +222,10 @@ class Reader:
 
 def _starts_the_same(first: Article, second: Article) -> bool:
     return (first.title, first.markdown[:SAME_START]) == (second.title, second.markdown[:SAME_START])
+
+
+def _read(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None

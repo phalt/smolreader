@@ -40,7 +40,18 @@ class Drafts:
         self._root = data_dir / "drafts"
 
     def load(self, key: UrlKey) -> Draft | None:
-        folder = self._root / draft_id(key)
+        return self._load(self._root / draft_id(key))
+
+    def with_notes(self) -> list[Draft]:
+        """The drafts that have a highlight or a note, the last one that you changed first."""
+        changed: dict[Path, float] = {}
+        for path in (*self._root.glob("*/highlights.jsonl"), *self._root.glob("*/note.md")):
+            if (stat := path.stat()).st_size:
+                changed[path.parent] = max(stat.st_mtime, changed.get(path.parent, 0))
+        folders = sorted(changed, key=lambda folder: changed[folder], reverse=True)
+        return [draft for folder in folders if (draft := self._load(folder))]
+
+    def _load(self, folder: Path) -> Draft | None:
         stored = _read_json(folder / "article.json")
         if stored is None:
             return None
