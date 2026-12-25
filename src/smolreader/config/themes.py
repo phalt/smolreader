@@ -92,7 +92,6 @@ DEFAULT_THEME = "catppuccin-mocha"
 
 
 def load_themes(folder: Path) -> tuple[dict[str, Palette], dict[str, FormatError]]:
-    """The themes by name, and the error of each bad file by name."""
     themes, errors = dict(THEMES), {}
     for path in sorted(folder.glob("[!.]*.toml")):
         try:

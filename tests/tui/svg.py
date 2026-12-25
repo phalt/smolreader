@@ -9,7 +9,6 @@ FILL = re.compile(r"\.(?P<cls>[\w-]+) \{[^}]*?fill: (?P<fill>#[0-9a-fA-F]{6})")
 LINE = re.compile(
     r'<clipPath id="(?P<line>[\w-]+-line-\d+)">\s*<rect x="[\d.]+" y="(?P<y>[\d.]+)" [^>]*height="(?P<h>[\d.]+)"'
 )
-# The left, top, width and height of each character, as parts of its cell.
 SHAPES = {"▀": (0.0, 0.0, 1.0, 0.5), "▄": (0.0, 0.5, 1.0, 0.5), "│": (0.45, 0.0, 0.1, 1.0)}
 TEXT = re.compile(
     r'<text class="(?P<cls>[\w-]+)" x="(?P<x>[\d.]+)" y="[\d.]+" textLength="(?P<w>[\d.]+)" '

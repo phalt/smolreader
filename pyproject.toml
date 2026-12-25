@@ -8,8 +8,8 @@ classifiers = ["Private :: Do Not Upload"]
 dependencies = [
     "feedparser>=6.0.12",
     "httpx>=0.28",
-    "tomlkit>=0.15.3",
     "textual>=8.2.8",
+    "tomlkit>=0.15.3",
     "typer>=0.29",
 ]
 

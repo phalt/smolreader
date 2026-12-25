@@ -4,8 +4,6 @@ from typing import Literal, NamedTuple
 
 
 class Item(NamedTuple):
-    """`y` counts from the anchor row of the body, and `x` from the left side of the body."""
-
     anchor: Literal["head", "eyes", "neck"]
     y: int
     x: int

@@ -1,4 +1,4 @@
-"""Saves SVG screenshots of Smol in a small host app into the folder given: `python -m tests.tui.shots OUT`."""
+"""Saves an SVG of each mood, item and theme: `python -m tests.tui.shots OUT`."""
 
 import asyncio
 import sys
@@ -21,8 +21,6 @@ ROWS = "smolreader||All|Later|Notes|Saved||Hacker News|Lobsters|Bubbles|Paul Wri
 
 
 class Sheet(App):
-    """Pictures of Smol in rows, each with a label."""
-
     CSS = "Horizontal { height: auto; } Vertical { width: 23; height: auto; margin: 0 0 1 1; } Static { height: auto; }"
 
     def __init__(self, pictures: list[Picture], columns: int) -> None:
@@ -42,8 +40,6 @@ class Sheet(App):
 
 
 class Sidebar(App):
-    """The sidebar of the mock: 16 cells, then the separator."""
-
     CSS = "#side { width: 16; height: 24; } #line { width: 1; }"
 
     def __init__(self, theme_name: str, mood: Mood) -> None:

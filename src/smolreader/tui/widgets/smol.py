@@ -16,7 +16,6 @@ Script = list[tuple[str, int]]
 
 FRAME_S = 0.1
 
-# Each script is a list of (frame, ticks), one tick per FRAME_S. A still Smol shows the first frame.
 MOODS: dict[Mood, Script] = {
     "reading": [("read", 35), ("blink", 2), ("read", 25), ("turn1", 2), ("turn2", 2), ("turn3", 2), ("read", 30)],
     "looking_up": [("up", 5), ("up_left", 6), ("up", 3), ("up_right", 6)],
@@ -54,7 +53,6 @@ FIXED = {
     "G": "#a6adc8",
     "W": "#f5f0ff",
 }
-"""The colours of the items and the book. They do not follow the colour of Smol."""
 
 INK, WHITE = Color.parse("#11111b"), Color.parse("#ffffff")
 
@@ -67,7 +65,6 @@ def use_mascot(mascot: MascotConfig) -> None:
 
 
 def _on_background(colour: Color) -> str:
-    """The colours of Smol are pale, so a mark or a face without an outline needs ink in a light theme."""
     return (colour if colors.dark else colour.blend(INK, 0.4)).hex
 
 
@@ -95,7 +92,6 @@ def frame_at(script: Script, tick: int) -> str:
 
 
 def render(grid: Grid) -> Text:
-    """Two pixels per cell: the top pixel is the foreground of `▀`, the bottom one its background."""
     pal = palette()
     text = Text()
     for y in range(0, len(grid), 2):
@@ -151,5 +147,5 @@ class Smol(Static):
         self._shown = wanted
         grid = draw(look.body, look.size, None if look.item == "none" else look.item, name)
         self.styles.width, self.styles.height = len(grid[0]), len(grid) // 2
-        # A layout for each frame of an animation makes a long article slow. The styles do it when the size changes.
+        # The width and height styles do the layout when the size changes.
         self.update(render(grid), layout=False)

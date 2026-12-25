@@ -1,7 +1,4 @@
-"""The pixels of Smol and the book, and the poses.
-
-The bodies are from smolscribe `tui/widgets/sprites.py` at 46ad055.
-"""
+"""The bodies are from smolscribe `tui/widgets/sprites.py` at 46ad055."""
 
 from functools import cache
 from typing import Literal, NamedTuple
@@ -135,7 +132,6 @@ class Kit(NamedTuple):
     bodies: dict[str, Grid]
     height: int
     chin: int
-    """The rows of the body that show between the mouth and the book."""
     books: dict[str, Grid]
     marks: dict[str, Grid]
 
@@ -191,7 +187,6 @@ def _with_eyes(body: Grid, pose: Pose) -> Grid:
     if pose.eyes == "open":
         return body
     if pose.eyes == "closed":
-        # A mini eye is one pixel, so a closed one turns to shade.
         points, ink = [(rows[-1], c) for c in cols], "S" if mini else "E"
     elif pose.eyes == "happy" and not mini:
         points = [(rows[0], c) for c in cols] + [(rows[0] + 1, c + d) for c in cols for d in (-1, 1)]
@@ -209,7 +204,6 @@ def _mouth(body: Grid) -> int:
 
 @cache
 def draw(body: str, size: str, item: str | None, pose_name: str) -> Grid:
-    """One frame. The box depends only on `size` and on whether Smol wears an item. A mini body wears nothing."""
     kit, pose = KITS[size], POSES[pose_name]
     normal, asleep = size == "normal", pose.book == "tent"
     worn = ITEMS[item] if item and normal else None
@@ -220,7 +214,6 @@ def draw(body: str, size: str, item: str | None, pose_name: str) -> Grid:
 
     pixels = _with_eyes(kit.bodies[body], pose)
     if asleep and normal:
-        # Without its chin and an empty eye row, the body leaves room for a book on top of a hat.
         gone = (_mouth(pixels) - 2, _mouth(pixels) + 1)
         pixels = [row for i, row in enumerate(pixels) if i not in gone and row.strip(".")]
     mouth = _mouth(pixels)
@@ -232,7 +225,6 @@ def draw(body: str, size: str, item: str | None, pose_name: str) -> Grid:
         if worn and worn.anchor == "head":
             book_top = min(book_top, top + ears + worn.y - 3)
     else:
-        # A scarf shows between the mouth and the book.
         top = height - len(kit.books["open"]) - (mouth + 1 + kit.chin) - (2 if scarf else 0) - pose.lift
         book_top = height - len(book) - pose.book_lift
 

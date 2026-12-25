@@ -33,7 +33,6 @@ class Host(App):
 
 
 def on_screen(app: App) -> list[str]:
-    """The characters and colours that the app draws where Smol sits."""
     region = app.query_one(Smol).region
     lines = [
         app.screen._compositor.render_strips()[y].crop(region.x, region.right) for y in range(region.y, region.bottom)
