@@ -25,7 +25,7 @@ The first eight rows come from [`spikes/live_sites.py`](../spikes/live_sites.py)
 
 Amends §3, §4, §5, §5.1.
 
-Hacker News, Lobsters and Bubbles all publish a feed with what the list needs. So `SiteKind` is `Literal["feed", "page"]`, and `parse_hackernews`, `parse_lobsters` and `parse_bubbles` are not built. `discover` maps the three home pages to their feed addresses.
+Hacker News, Lobsters and Bubbles all publish a feed with what the list needs. So there is one parser, `parse_feed`. `parse_hackernews`, `parse_lobsters` and `parse_bubbles` are not built. With D11, `Site` also loses `kind` and `links`, and `SiteKind` goes. `discover` maps the three home pages to their feed addresses.
 
 - The discussion link comes from the `comments` element. Bubbles has none. Its entry text starts with an "Open on Bubbles" link, so `parse_feed` takes the link from there and removes that paragraph.
 - `Sighting` loses `score` and `comments`. The order never used them, and no screen in §6 shows them.
@@ -84,27 +84,32 @@ Amends §2 (constraint 2), §5.8. This differs from smolscribe D5.
 
 Confirms §5.8. Pages disappear, so the file keeps the text. There is one save key and no setting for this.
 
-## D11. Pages with no feed stay in v1 (Decided by Paul, 2026-12-25)
+## D11. v1 reads feeds only (Decided by Paul, 2026-12-25)
 
-Confirms §1, §5.1. The recommendation was to move them after v1. The work is its own PR (R9), because `find_links` is the least proven part. R9 lands before R8, which finishes v1.
+Amends §1, §3, §5, §5.1, §8. Paul first kept pages with no feed in v1, then could not name a blog that has none.
+
+- `parse_page`, `find_links`, the CSS selector in `sites.toml` and the `layout changed` mark are not built.
+- `discover` accepts a feed address, or a page that names a feed. For any other page, the app says `No feed found`.
+- `smolreader save <url>` still saves any single article.
 
 ## D12. Python 3.14 (Decided by Paul, 2026-12-25)
 
 Amends §7. `.python-version` and `requires-python` both say 3.14, so CI, the cloud sessions and Paul's Mac run the same version. uv downloads it when the computer does not have it.
 
-## D13. Paul's sites, and the Techmeme feed (Decided by Paul for the sites, Default for the rest, 2026-12-25)
+## D13. The first sites (Decided by Paul, 2026-12-25)
 
-Amends D1, §3, §5.4. Paul follows Hacker News, Lobsters, Techmeme, Bubbles and his own blog. v1 needs no OPML import for five sites.
+Amends §4, §5.3. Paul follows Hacker News, Lobsters, Bubbles and his blog, `paulwrites.software`. Paul dropped Techmeme: its feed links to its own pages, and most of its articles are behind paywalls. v1 needs no OPML import for four sites.
 
-[`spikes/techmeme.py`](../spikes/techmeme.py) checked `www.techmeme.com/feed.xml`:
+The blog names its feed (`/feed.xml`) in the page. The feed has 20 posts with dates, `ETag` and `Last-Modified`, and a short summary of each post. `pydefuddle` read the five newest posts.
 
-- It has 15 items, `ETag` and `Last-Modified`. Each item links to a page on Techmeme, not to the article. The article link is in the description. All 15 items had it.
-- So `sites/feed.py` keeps a small table by host with the rules for feeds that hide a link. Techmeme: the headline link in the description is the article, and the item link is the discussion. Bubbles: the "Open on Bubbles" link is the discussion (D1). `SiteKind` does not change. Without this rule, Techmeme stories never match the same story on Hacker News.
-- `pydefuddle` got text from 7 of the 15 articles. Seven gave HTTP 401 or 403 (NYT three times, Bloomberg, Politico, The Information, Reuters). X gave no text. For these the reader shows the text from the feed, with the reason and `o: open in browser`. The app does not try to pass a paywall.
+## D14. The 14-day limit is for the All list only (Default, 2026-12-25)
+
+Amends D8, §5.3. The newest post on Paul's blog was 40 days old, so with a limit everywhere the blog would always look empty.
+
+- **All** shows stories from the last 14 days.
+- The row of one site shows every story that is in its feed now, and the stories from the last 14 days that left the feed.
+- The site file keeps the same stories, and the stories in Later.
 
 ## Open questions
 
-| # | Question | Recommendation |
-| --- | --- | --- |
-| O6 | What is the address of Paul's blog? | Test its feed before R2. |
-| O7 | Which sites with no feed does Paul want (D11)? The sites in D13 all have a feed, except the blog, which is not checked. | Name two or more before R9, so that the tests use them. |
+None.

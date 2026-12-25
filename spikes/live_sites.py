@@ -27,6 +27,7 @@ FEEDS = {
     "HN": "https://news.ycombinator.com/rss",
     "Lobsters": "https://lobste.rs/rss",
     "Bubbles": "https://bubbles.town/feed",
+    "Blog": "https://paulwrites.software/feed.xml",
 }
 HEADERS = {"User-Agent": "smolreader/0.0 (feed reader)"}
 LIMIT_BYTES = 5_000_000
