@@ -24,9 +24,9 @@ Paul said go on 2026-12-25 and asked for parallel work. Each row is one thread a
 
 | Part | Files | Can start |
 | --- | --- | --- |
-| R2a. Shared parts | `model.py`, `urls.py`, `fetch.py` | first |
+| R2a. Shared parts | `model.py`, `urls.py`, `fetch.py`, `text.py`, `paths.py`, `store/files.py` | first |
 | R2b. Feeds and the list | `sites/`, `rank.py`, `store/snapshots.py`, `store/events.py`, `config/sites.py` | after R2a |
-| R3. Read and save | `extract.py`, `writer.py`, `render/`, `store/drafts.py`, `config/file.py` | after R2a |
+| R3. Read and save | `extract.py`, `writer.py`, `render/`, `store/drafts.py`, `store/saves.py`, `config/file.py` | after R2a |
 | R4a. Themes and Smol | `config/themes.py`, `tui/theme.py`, `tui/widgets/` | now |
 | R5a. Highlight prototype | `spikes/` only | now |
 | R7a. The Ollama client | `assist.py` | after R2a |
