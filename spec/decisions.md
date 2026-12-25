@@ -88,6 +88,10 @@ Confirms §5.8. Pages disappear, so the file keeps the text. There is one save k
 
 Confirms §1, §5.1. The recommendation was to move them after v1. The work is its own PR (R9), because `find_links` is the least proven part. R9 lands before R8, which finishes v1.
 
+## D12. Python 3.14 (Decided by Paul, 2026-12-25)
+
+Amends §7. `.python-version` and `requires-python` both say 3.14, so CI, the cloud sessions and Paul's Mac run the same version. uv downloads it when the computer does not have it.
+
 ## Open questions
 
 | # | Question | Recommendation |
