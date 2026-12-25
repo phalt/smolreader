@@ -1,14 +1,15 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
 import threading
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 from smolreader import lists, paths, rank
-from smolreader.config.file import ConfigError, load
+from smolreader.config import THEMES, MascotConfig, Palette, load_themes
+from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
@@ -22,11 +23,21 @@ from smolreader.store.snapshots import SnapshotStore
 from smolreader.urls import url_key
 from smolreader.writer import Writer
 
-__all__ = ["Cancelled", "ConfigError", "Reader", "SitesError"]
+__all__ = ["Appearance", "Cancelled", "ConfigError", "Reader", "SitesError"]
 
 REFRESH_THREADS = 8
 SAME_START = 300
 """Two texts of one article have this many characters in common at the start."""
+
+
+@dataclass(frozen=True)
+class Appearance:
+    """`error` is why a part of it is the default and not what you asked for."""
+
+    theme: str
+    themes: Mapping[str, Palette]
+    mascot: MascotConfig
+    error: str | None = None
 
 
 def _now() -> datetime:
@@ -49,6 +60,17 @@ class Reader:
         self._snapshots = SnapshotStore(data_dir)
         self._saves = Saves(data_dir)
         self._config_dir = config_dir
+
+    def appearance(self) -> Appearance:
+        try:
+            config, error = load(self._config_dir), None
+        except ConfigError as found:
+            config, error = Config(), str(found)
+        themes, errors = load_themes(self._config_dir / "themes")
+        if config.theme not in themes:
+            error = str(errors.get(config.theme, f"No theme {config.theme}"))
+            return Appearance(Config().theme, THEMES, config.mascot, error)
+        return Appearance(config.theme, themes, config.mascot, error)
 
     def refresh(self, done: Callable[[Site], None] = lambda site: None) -> int:
         """Asks each site that is due, and gives their number. A bad site does not stop the others. Calls `done` after
@@ -204,7 +226,10 @@ class Reader:
         draft = self.drafts.load(key)
         if draft is None:
             raise LookupError(f"no draft for {key}")
-        writer = Writer(self._saves, load(self._config_dir), self._config_dir / "templates")
+        config = load(self._config_dir)
+        if config.vault is None:
+            raise ConfigError(f"No vault in {config_path(self._config_dir)}")
+        writer = Writer(self._saves, config.vault, config.folder, self._config_dir / "templates")
         return writer.save(draft, self.now().astimezone().date())
 
     def _discussions(self, story: Story | None) -> list[Link]:

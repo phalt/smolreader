@@ -2,6 +2,10 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from smolreader.config.fields import Fields, FormatError
+from smolreader.config.mascot import MascotConfig, read_mascot
+from smolreader.config.themes import DEFAULT_THEME
+
 DEFAULT_FOLDER = "Reading"
 
 
@@ -11,26 +15,50 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
-    vault: Path
+    """You can read without a vault, but not save. `theme` is a name that `load_themes` may not have."""
+
+    vault: Path | None = None
     folder: str = DEFAULT_FOLDER
+    theme: str = DEFAULT_THEME
+    mascot: MascotConfig = MascotConfig()
+
+
+def config_path(config_dir: Path) -> Path:
+    return config_dir / "config.toml"
 
 
 def load(config_dir: Path) -> Config:
-    path = config_dir / "config.toml"
+    """No file gives the defaults."""
+    path = config_path(config_dir)
     try:
         values = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        raise ConfigError(f"No config file: {path}") from None
+        return Config()
     except (OSError, ValueError) as error:
         raise ConfigError(f"Cannot read {path}: {error}") from None
-    if unknown := sorted(values.keys() - {"vault", "folder"}):
-        raise ConfigError(f"Unknown key in {path}: {', '.join(unknown)}")
-    if "vault" not in values:
-        raise ConfigError(f"No vault in {path}")
-    for name, value in values.items():
-        if not isinstance(value, str) or not value:
-            raise ConfigError(f"{name} must be text in {path}")
-    return Config(_vault(values["vault"]), _folder(values.get("folder", DEFAULT_FOLDER)))
+    try:
+        return _config(Fields(values, str(path)))
+    except FormatError as error:
+        raise ConfigError(str(error)) from None
+
+
+def _config(fields: Fields) -> Config:
+    vault, folder, theme = (_filled(fields, key) for key in ("vault", "folder", "theme"))
+    mascot = read_mascot(fields.opt_table("mascot"))
+    fields.done()
+    return Config(
+        vault=None if vault is None else _vault(vault),
+        folder=DEFAULT_FOLDER if folder is None else _folder(folder),
+        theme=theme or DEFAULT_THEME,
+        mascot=mascot,
+    )
+
+
+def _filled(fields: Fields, key: str) -> str | None:
+    value = fields.opt_text(key)
+    if value == "":
+        raise FormatError(fields.where, f"{key!r} must not be empty")
+    return value
 
 
 def _vault(value: str) -> Path:

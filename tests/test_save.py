@@ -270,5 +270,5 @@ def test_a_problem_prints_one_line(site, terminal):
     terminal.config.write_text('vault = "~/Documents/Second Brian"\n')
     assert error(f"{site}/enough") == f"No vault folder: {terminal.home}/Documents/Second Brian\n"
     terminal.config.unlink()
-    assert error(f"{site}/enough") == f"No config file: {terminal.config}\n"
+    assert error(f"{site}/enough") == f"No vault in {terminal.config}\n"
     assert terminal.files() == []

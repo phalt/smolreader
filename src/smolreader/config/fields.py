@@ -44,6 +44,10 @@ class Fields:
                 return option
         raise self._error(key, f"must be one of {', '.join(options)}, got {value!r}")
 
+    def opt_table(self, key: str) -> Fields | None:
+        value = self._get(key)
+        return None if value is None else Fields(value, f"{self._where} [{key}]")
+
     def text_list(self, key: str) -> list[str]:
         value = self._get(key)
         if value is None:

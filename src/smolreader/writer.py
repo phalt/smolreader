@@ -11,7 +11,7 @@ from itertools import count
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from smolreader.config.file import Config, ConfigError
+from smolreader.config.file import ConfigError
 from smolreader.model import UrlKey
 from smolreader.render.render import render_note, render_section
 from smolreader.store.drafts import Draft, draft_id
@@ -40,9 +40,10 @@ class _FileChanged(Exception):
 
 
 class Writer:
-    def __init__(self, saves: Saves, config: Config, template_dir: Path) -> None:
+    def __init__(self, saves: Saves, vault: Path, folder: str, template_dir: Path) -> None:
         self._saves = saves
-        self._config = config
+        self._vault = vault
+        self._folder = folder
         self._template_dir = template_dir
 
     def save(self, draft: Draft, today: date) -> Path:
@@ -102,12 +103,11 @@ class Writer:
         return last.path
 
     def _free_path(self, name: str) -> Path:
-        vault = self._config.vault
-        if not vault.is_dir():
-            raise ConfigError(f"No vault folder: {vault}")
-        folder = vault / self._config.folder
-        if not folder.resolve().is_relative_to(vault.resolve()):
-            raise ConfigError(f"folder must be inside the vault: {self._config.folder}")
+        if not self._vault.is_dir():
+            raise ConfigError(f"No vault folder: {self._vault}")
+        folder = self._vault / self._folder
+        if not folder.resolve().is_relative_to(self._vault.resolve()):
+            raise ConfigError(f"folder must be inside the vault: {self._folder}")
         folder.mkdir(parents=True, exist_ok=True)
         paths = (folder / (f"{name}.md" if copy == 1 else f"{name} {copy}.md") for copy in count(1))
         return next(path for path in paths if not os.path.lexists(path))
