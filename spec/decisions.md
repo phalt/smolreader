@@ -80,10 +80,13 @@ Amends §2 (constraint 2), §5.8. This differs from smolscribe D5.
 - Different hash: you edited the file. The new notes go in a dated section at the end, as §5.8 says. smolreader never rewrites that file again.
 - After a crash, a file that matches the hash in `save_started` is a finished save.
 
+## D10. A save always includes the full article (Decided by Paul, 2026-12-25)
+
+Confirms §5.8. Pages disappear, so the file keeps the text. There is one save key and no setting for this.
+
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| O3 | Does a save always include the full article? | Yes, as §5.8 says. Pages disappear. |
 | O4 | Do pages with no feed belong in v1? | Move them after v1. It is the least proven part: 3 of 4 made-up layouts. |
 | O5 | Which sites does Paul follow, and does a reader export them as OPML? | Test the parsers on that list before R2. Add a one-time OPML import if there are more than about 20. |

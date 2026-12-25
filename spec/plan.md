@@ -11,7 +11,7 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | R0 | Repository, checks, spec | none | yes |
 | R1 | Live site spike | none | no |
 | R2 | Feeds, duplicates, order, `smolreader list` | R1, O5 | no |
-| R3 | Read and save, no model | R0, O3 | the saved files |
+| R3 | Read and save, no model | R0 | the saved files |
 | R4 | List and reader screens, Smol | R2, R3 | yes, screens |
 | R5 | Highlights and notes | R4 | yes, keys and screens |
 | R6 | Add sites in the app | R4 | yes, screens |
