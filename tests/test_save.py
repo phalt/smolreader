@@ -39,13 +39,22 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_header("Location", "/enough")
                 self.send_header("Content-Length", "0")
                 self.end_headers()
+            case "/a?ref=1" | "/a?ref=2" | "/view?id=1" | "/view?id=2":
+                path, _, query = self.path.partition("?")
+                text = "The same text. " if path == "/a" else f"The text of {query}. "
+                self.reply(200, "text/html", f'<link rel="canonical" href="{path}"><p>{text * 30}</p>'.encode())
+            case "/dead-1" | "/dead-2":
+                self.send_response(302)
+                self.send_header("Location", "/home?short")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
             case "/pdf":
                 self.reply(200, "application/pdf", b"%PDF")
             case "/big":
                 self.reply(200, "text/html", b" " * (MAX_BYTES + 1))
             case path if path in self.feeds:
                 self.reply(200, "application/rss+xml", self.feeds[path])
-            case "/short":
+            case "/short" | "/home?short":
                 self.reply(200, "text/html", b"<p>Please turn on JavaScript.</p>")
             case _:
                 self.reply(404, "text/html", ARTICLE_HTML)
@@ -140,6 +149,43 @@ def test_two_addresses_of_one_article_share_the_draft_and_the_story(site, follow
     assert len(Handler.seen) == requests
 
 
+def test_the_second_address_finds_the_draft_in_either_order(site, follow):
+    reader = follow(("/enough", ""), ("/moved", ""))
+    first = reader.read(f"{site}/enough")
+    assert isinstance(first, Article)
+    assert reader.read(f"{site}/moved") == first
+    requests = len(Handler.seen)
+    assert reader.read(f"{site}/moved") == first
+    assert len(Handler.seen) == requests
+    draft = reader.drafts.load(first.key)
+    assert draft is not None and [link.url[-6:] for link in draft.links] == ["enough", "enough", "/moved", "/moved"]
+
+
+def test_one_canonical_link_joins_only_pages_with_the_same_text(site, follow):
+    reader = follow(("/a?ref=1", ""), ("/a?ref=2", ""), ("/view?id=1", ""), ("/view?id=2", ""))
+    assert reader.read(f"{site}/a?ref=1") == reader.read(f"{site}/a?ref=2")
+    first, second = reader.read(f"{site}/view?id=1"), reader.read(f"{site}/view?id=2")
+    assert isinstance(first, Article) and isinstance(second, Article)
+    assert (first.markdown[:20], second.markdown[:20]) == ("The text of id=1. Th", "The text of id=2. Th")
+    assert len(reader.all_stories()) == 3
+
+
+def test_two_dead_articles_stay_two_stories(site, follow):
+    reader = follow(("/dead-1", ""), ("/dead-2", ""))
+    assert reader.read(f"{site}/dead-1") == reader.read(f"{site}/dead-2") == NoArticle("too_little_text")
+    assert len(reader.all_stories()) == 2
+
+
+def test_the_longest_feed_text_wins(site, follow):
+    reader = follow(("/short", "<p>Read more</p>"))
+    Handler.feeds["/lobsters.xml"] = Handler.feeds["/lobsters.xml"].replace(
+        escape("<p>Read more</p>").encode(), escape(FEED_HTML).encode()
+    )
+    (reader.sites_path.parent.parent / "data" / "sites" / "lobsters.json").unlink()
+    reader.refresh()
+    assert isinstance(reader.read(f"{site}/short"), Article)
+
+
 def test_a_cancel_leaves_no_draft(site, reader, tmp_path):
     cancel = threading.Event()
     cancel.set()
@@ -200,6 +246,15 @@ def test_save_again_after_a_highlight_and_after_an_edit(site, terminal):
     assert terminal.save(url).stdout == f"{path}\n"
     assert path.read_text() == f"{edited}\n## Added {date.today()}\n\n### Notes\n\nA late note.\n"
     assert terminal.files() == [path]
+
+
+def test_save_uses_your_template(site, terminal):
+    template = terminal.config.parent / "templates" / "article.md.j2"
+    template.parent.mkdir()
+    template.write_text("mine: {{ title }}")
+    terminal.save(f"{site}/enough")
+    [path] = terminal.files()
+    assert path.read_text() == "mine: Why SQLite is enough"
 
 
 def test_save_does_not_run_python_files_from_the_current_folder(site, terminal, tmp_path):

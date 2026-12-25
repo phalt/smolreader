@@ -177,9 +177,30 @@ def test_your_template_replaces_the_built_in_one(tmp_path):
     assert render_note(Draft(article("Text.")), SAVED, tmp_path) == "Why SQLite is enough (2026-12-24): 0\nText."
 
 
-@pytest.mark.parametrize("template", ["{% if %}", "{{ no_such_name }}"])
+@pytest.mark.parametrize("template", ["{% if %}", "{{ no_such_name }}", "{{ title / 2 }}"])
 def test_a_mistake_in_your_template_gives_one_line(tmp_path, template):
     (tmp_path / "article.md.j2").write_text(template)
     with pytest.raises(ConfigError) as error:
         render_note(Draft(article()), SAVED, tmp_path)
     assert "article.md.j2" in str(error.value) and "\n" not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    ("text", "quote"),
+    [
+        ("The sum $x + 1$ is small.", "x + 1"),
+        ("See https://a.example/python/x for more.", "python"),
+        ("See [[Page name]] for more.", "Page name"),
+    ],
+)
+def test_a_mark_does_not_break_maths_an_address_or_a_wikilink(text, quote):
+    start = text.index(quote)
+    note = render_note(
+        Draft(article(text), highlights=(Highlight("a", 1, start, start + 5, quote),)), SAVED, NO_TEMPLATES
+    )
+    assert f"\n{text} ^b-1\n" in note
+
+
+def test_a_quote_that_starts_with_a_number_does_not_start_a_list():
+    note = render_note(Draft(article(), highlights=(Highlight("a", 1, 0, 9, "2026. A year"),)), SAVED, NO_TEMPLATES)
+    assert "\n- 2026\\. A year [[" in note

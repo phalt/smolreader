@@ -11,6 +11,12 @@ TITLE_LENGTH = 60
 
 # A quote is plain text, so Obsidian must not read these as Markdown. A `#` can also make a tag.
 _MARKDOWN = re.compile(r"([\\`*_\[\]<~$#]|==|^[>+-])")
+_LIST_NUMBER = re.compile(r"^(\d+)([.)])")
+
+
+# Marks, maths and wikilinks. A mark inside one of them breaks it.
+_NO_MARKS = re.compile(r"==|\$(?=\S)[^$]*(?<=\S)\$(?!\d)|\$\$|\[\[")
+_BARE_URL = re.compile(r"https?://[^\s<>]+")
 
 
 def block_id(number: int) -> str:
@@ -22,7 +28,7 @@ def in_text_order(highlights: Sequence[Highlight]) -> list[Highlight]:
 
 
 def one_line(quote: str) -> str:
-    return _MARKDOWN.sub(r"\\\1", " ".join(quote.split()))
+    return _LIST_NUMBER.sub(r"\1\\\2", _MARKDOWN.sub(r"\\\1", " ".join(quote.split())))
 
 
 def quoted(text: str) -> str:
@@ -71,7 +77,7 @@ def _title(quote: str) -> str:
 
 def _marked(source: str, quotes: Sequence[str]) -> str:
     """Leaves out each mark that could change how the block looks."""
-    if "==" in source or "$$" in source:
+    if _NO_MARKS.search(source):
         return source
     spans: list[tuple[int, int]] = []
     marked = source
@@ -82,6 +88,8 @@ def _marked(source: str, quotes: Sequence[str]) -> str:
         if not quote or "\n" in quote or start < 0 or source.find(quote, start + 1) >= 0:
             continue
         if any(start <= other_end and other_start <= end for other_start, other_end in spans):
+            continue
+        if any(url.start() < end and start < url.end() for url in _BARE_URL.finditer(source)):
             continue
         candidate = _with_marks(source, [*spans, (start, end)])
         if "===" not in candidate and adds_only_marks(source, candidate):

@@ -11,7 +11,7 @@ from datetime import date
 from functools import cache
 from pathlib import Path
 
-from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, StrictUndefined, TemplateError
+from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, StrictUndefined
 
 from smolreader.blocks import to_blocks
 from smolreader.config.file import ConfigError
@@ -72,7 +72,9 @@ def render_section(added: date, note: str, highlights: Sequence[Highlight]) -> s
 def _render(template_dir: Path | None, template: str, **context: object) -> str:
     try:
         return _environment(template_dir).get_template(template).render(context)
-    except TemplateError as error:
+    except Exception as error:  # Your template can raise anything.
+        if template_dir is None:
+            raise
         raise ConfigError(f"Cannot use the template {template}: {' '.join(str(error).split())}") from error
 
 

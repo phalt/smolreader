@@ -21,13 +21,14 @@ class Link:
 
 @dataclass(frozen=True)
 class Draft:
-    """`note` is the general note."""
+    """`note` is the general note. `addresses` are the keys that open this draft."""
 
     article: Article
     links: tuple[Link, ...] = ()
     highlights: tuple[Highlight, ...] = ()
     note: str = ""
     assist: Assist | None = None
+    addresses: tuple[UrlKey, ...] = ()
 
 
 def draft_id(key: UrlKey) -> str:
@@ -44,6 +45,7 @@ class Drafts:
         if stored is None:
             return None
         links = tuple(Link(**link) for link in stored.pop("links"))
+        addresses = tuple(stored.pop("addresses"))
         highlights: list[dict[str, Any]] = read_json_lines(folder / "highlights.jsonl")
         reply = _read_json(folder / "assist.json")
         return Draft(
@@ -52,11 +54,12 @@ class Drafts:
             highlights=tuple(Highlight(**highlight) for highlight in highlights),
             note=(_read(folder / "note.md") or b"").decode(),
             assist=None if reply is None else Assist(reply["summary"], tuple(reply["tags"]), reply["model"]),
+            addresses=addresses,
         )
 
-    def save_article(self, article: Article, links: Sequence[Link]) -> None:
+    def save_article(self, article: Article, links: Sequence[Link], addresses: Sequence[UrlKey]) -> None:
         """The links are in the draft, because the story can leave the list before you save it again."""
-        stored = asdict(article) | {"links": [asdict(link) for link in links]}
+        stored = asdict(article) | {"links": [asdict(link) for link in links], "addresses": list(addresses)}
         self._write(article.key, "article.json", json.dumps(stored, ensure_ascii=False, indent=2))
 
     def save_highlights(self, key: UrlKey, highlights: Sequence[Highlight]) -> None:

@@ -6,6 +6,7 @@ pydefuddle runs in a child process, because a cancel can stop a process but not 
 import html
 import json
 import re
+import signal
 import subprocess
 import sys
 import threading
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
     from smolreader.fetch import Page
 
 TIMEOUT_S = 60.0
+CHILD_LIFE_S = 90
 MIN_WORDS = 50
 
 _HTML = ("text/html", "application/xhtml+xml")
@@ -71,12 +73,19 @@ def main_address(page: Page, opened: str) -> str | None:
     address = page.url
     for tag in _LINK_TAG.findall(decode(page.body, page.charset)):
         if _CANONICAL.search(tag) and (href := _HREF.search(tag)):
-            canonical = urljoin(page.url, html.unescape(href[1] or href[2] or href[3] or ""))
+            canonical = _join(page.url, html.unescape(href[1] or href[2] or href[3] or ""))
             if is_web_url(canonical) and urlsplit(canonical).hostname == urlsplit(page.url).hostname:
                 address = canonical
             break
     is_home = urlsplit(address).path in ("", "/") and not urlsplit(address).query
     return None if is_home and urlsplit(opened).path not in ("", "/") else address
+
+
+def _join(base: str, href: str) -> str:
+    try:
+        return urljoin(base, href)
+    except ValueError:
+        return ""
 
 
 def decode(body: bytes, charset: str | None) -> str:
@@ -149,6 +158,7 @@ def _date(text: str) -> str:
 def _child() -> None:
     from pydefuddle import defuddle  # Slow to import, and only the child needs it.
 
+    signal.alarm(CHILD_LIFE_S)  # When the app dies, nothing else stops the child.
     request = json.load(sys.stdin.buffer)
     result = defuddle(request["html"], request["url"], **request["options"])
     found = {
