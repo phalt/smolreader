@@ -1,0 +1,8 @@
+{% macro list(highlights) %}
+{% for highlight in highlights %}
+- {{ highlight.quote | one_line }}{{ " [[#^" ~ highlight.block_id ~ "|Go to text]]" if highlight.block_id else "" }}
+{% if highlight.note %}
+	- Note: {{ highlight.note | indent("\t  ") }}
+{% endif %}
+{% endfor %}
+{% endmacro %}

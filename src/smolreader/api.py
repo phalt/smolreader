@@ -1,5 +1,6 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
+import threading
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
@@ -7,16 +8,24 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from smolreader import paths, rank
+from smolreader.config.file import ConfigError, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
-from smolreader.fetch import Fetcher
-from smolreader.model import Site, Story
+from smolreader.extract import Cancelled, extract, extract_feed, main_address
+from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
+from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
 from smolreader.sites.refresh import is_due, is_same_request, updated
+from smolreader.store.drafts import Draft, Drafts, Link
 from smolreader.store.events import EventLog
+from smolreader.store.saves import Saves
 from smolreader.store.snapshots import SnapshotStore
+from smolreader.urls import url_key
+from smolreader.writer import Writer
 
-__all__ = ["Reader", "SitesError"]
+__all__ = ["Cancelled", "ConfigError", "Reader", "SitesError"]
 
 REFRESH_THREADS = 8
+SAME_START = 300
+"""Two texts of one article have this many characters in common at the start."""
 
 
 def _now() -> datetime:
@@ -35,7 +44,10 @@ class Reader:
         self.sites_path = sites_path(config_dir)
         self.sites = load_sites(config_dir)
         self.events = EventLog(data_dir)
+        self.drafts = Drafts(data_dir)
         self._snapshots = SnapshotStore(data_dir)
+        self._saves = Saves(data_dir)
+        self._config_dir = config_dir
 
     def refresh(self) -> None:
         """Asks each site that is due. A bad site does not stop the others."""
@@ -76,6 +88,85 @@ class Reader:
         keys = dict.fromkeys(marks.main_key(sighting.key) for sighting in (*snapshot.live, *gone))
         return [stories[key] for key in keys if key in stories]
 
+    def read(self, url: str, cancel: threading.Event | None = None) -> Extraction:
+        """Gets the page only when there is no draft. `url` must pass `is_web_url`. Raises Cancelled when you set
+        `cancel`. The key of the article is the key of its draft. Give it to `save`.
+        """
+        key = url_key(url)
+        main = self.events.read().main_key(key)
+        story = next((story for story in self._stories() if story.key == main), None)
+        links = self._discussions(story)
+        for draft in self._drafts_of(key):
+            if key in draft.addresses:
+                return self._opened_again(draft, key, links)
+
+        cancel = cancel or threading.Event()
+        title = story.sightings[0].title if story else ""
+        with Fetcher() as fetcher:
+            fetched = fetcher.get(url)
+        match fetched:
+            case Page() as page:
+                found = extract(page, key, cancel, title=title)
+                if isinstance(found, Article):
+                    return self._opened(found, main_address(page, url), links)
+            case FetchFailed(reason):
+                found = NoArticle(reason)
+            case NotModified():
+                found = NoArticle("unreachable")  # We did not ask that, so the site is wrong.
+        if feeds := [s.feed_html for s in story.sightings if s.feed_html] if story else []:
+            from_feed = extract_feed(max(feeds, key=len), key, url, title, cancel)
+            if isinstance(from_feed, Article):
+                self.drafts.save_article(from_feed, links, [key])
+                return from_feed
+        return found
+
+    def _opened(self, article: Article, address: str | None, links: list[Link]) -> Article:
+        """`address` is what the page calls itself. Sites get this wrong, so two drafts are one article only when they
+        also start with the same text.
+        """
+        if address:
+            main = url_key(address)
+            drafts = self._drafts_of(main)
+            same = next((draft for draft in drafts if _starts_the_same(draft.article, article)), None)
+            if same or not drafts:
+                self.events.same_as(article.key, main, self.now())
+            if same:
+                return self._opened_again(same, article.key, links)
+        self.drafts.save_article(article, links, list(dict.fromkeys([article.key, url_key(article.url)])))
+        return article
+
+    def _opened_again(self, draft: Draft, key: UrlKey, links: list[Link]) -> Article:
+        """The story can be on more sites than when you first opened it."""
+        all_links = list(dict.fromkeys([*draft.links, *links]))
+        addresses = list(dict.fromkeys([*draft.addresses, key]))
+        if (all_links, addresses) != (list(draft.links), list(draft.addresses)):
+            self.drafts.save_article(draft.article, all_links, addresses)
+        return draft.article
+
+    def _drafts_of(self, key: UrlKey) -> list[Draft]:
+        """The drafts of every address that `same_as` joins to `key`."""
+        marks = self.events.read()
+        main = marks.main_key(key)
+        joined = sorted(k for k in {*marks.same_as, *marks.same_as.values()} if marks.main_key(k) == main)
+        return [draft for k in dict.fromkeys([key, *joined]) if (draft := self.drafts.load(k))]
+
+    def save(self, key: UrlKey) -> Path:
+        """Puts the draft in the vault. Raises ConfigError when you must change a file or a folder."""
+        draft = self.drafts.load(key)
+        if draft is None:
+            raise LookupError(f"no draft for {key}")
+        writer = Writer(self._saves, load(self._config_dir), self._config_dir / "templates")
+        return writer.save(draft, self.now().astimezone().date())
+
+    def _discussions(self, story: Story | None) -> list[Link]:
+        names = {site.id: site.name for site in self.sites}
+        sightings = story.sightings if story else ()
+        return [Link(names[s.site_id], s.discussion_url) for s in sightings if s.discussion_url]
+
     def _stories(self) -> list[Story]:
         snapshots = [self._snapshots.read(site.id) for site in self.sites]
         return rank.merge((s for snapshot in snapshots for s in (*snapshot.live, *snapshot.gone)), self.events.read())
+
+
+def _starts_the_same(first: Article, second: Article) -> bool:
+    return (first.title, first.markdown[:SAME_START]) == (second.title, second.markdown[:SAME_START])
