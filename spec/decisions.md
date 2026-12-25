@@ -100,7 +100,7 @@ Amends D1, §3, §5.4. Paul follows Hacker News, Lobsters, Techmeme, Bubbles and
 
 - It has 15 items, `ETag` and `Last-Modified`. Each item links to a page on Techmeme, not to the article. The article link is in the description. All 15 items had it.
 - So `sites/feed.py` keeps a small table by host with the rules for feeds that hide a link. Techmeme: the headline link in the description is the article, and the item link is the discussion. Bubbles: the "Open on Bubbles" link is the discussion (D1). `SiteKind` does not change. Without this rule, Techmeme stories never match the same story on Hacker News.
-- `pydefuddle` got text from 8 of the 15 articles. NYT, Bloomberg, Politico, The Information and Reuters answered 401 or 403, or X gave no text. For these the reader shows the text from the feed, with the reason and `o: open in browser`. The app does not try to pass a paywall.
+- `pydefuddle` got text from 7 of the 15 articles. Seven gave HTTP 401 or 403 (NYT three times, Bloomberg, Politico, The Information, Reuters). X gave no text. For these the reader shows the text from the feed, with the reason and `o: open in browser`. The app does not try to pass a paywall.
 
 ## Open questions
 
