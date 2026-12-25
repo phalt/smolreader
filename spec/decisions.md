@@ -1,0 +1,74 @@
+# Decisions and grounding
+
+This file amends [handoff.md](handoff.md). Where the two differ, this file wins. Each entry names the handoff section it changes.
+
+Status key: **Decided by Paul**, **Default** (made here, Paul can overrule), **Open** (needs Paul).
+
+## Grounding results (checked 2026-12-25)
+
+The first eight rows come from [`spikes/live_sites.py`](../spikes/live_sites.py) or a single request with `curl`. They answer section 9 of the handoff. One run on one day, from a cloud machine, not from Paul's Mac.
+
+| Question | Result |
+| --- | --- |
+| Does `lobste.rs/hottest.json` work? | Yes, HTTP 200. But `robots.txt` has `Disallow: /` for every agent that it does not name. The site also offers public RSS feeds for readers, and `lobste.rs/rss` has the same 25 stories. |
+| Are 31 Hacker News requests fast enough? | Yes, 0.4 s with 10 at once. They are not needed. `news.ycombinator.com/rss` gives the 30 front page stories in one request, with the link, the date and the comments link. It has no points. |
+| Is `favorites` in the Bubbles feed the vote count? | Yes. All 30 entries matched the votes on the front page. |
+| How many links do the sites share? | Hacker News and Lobsters shared 5. Bubbles shared none. |
+| Do the sites support `ETag`? | Only Lobsters sent `ETag` and `Last-Modified`. |
+| Do the feeds include the article text? | Bubbles did for 20 of 30 entries (over 200 words). The other two never did. |
+| How many linked articles can we read? | 74 of 85 (87%). Hacker News 25 of 30, Lobsters 21 of 25, Bubbles 28 of 30. The failures were paywalls (Reuters, NYT), X, YouTube, a status page, a dead host, a bot check that answers HTTP 200, and very short posts. |
+| How long does `pydefuddle` take? | 0.05 s to 0.9 s for four normal pages. 3.5 s for a page of 1.1 MB. |
+| Is the new `pydefuddle` on PyPI? | No. PyPI has 0.1.0, which is the old converter. `main` has the 0.2.0 code that passes all 250 Defuddle test pages. |
+| Is the name `smolreader` free on PyPI? | Yes, `pypi.org/pypi/smolreader/json` returns 404. |
+
+## D1. The three sites are feeds (Default, 2026-12-25)
+
+Amends §3, §4, §5, §5.1.
+
+Hacker News, Lobsters and Bubbles all publish a feed with what the list needs. So `SiteKind` is `Literal["feed", "page"]`, and `parse_hackernews`, `parse_lobsters` and `parse_bubbles` are not built. `discover` maps the three home pages to their feed addresses.
+
+- The discussion link comes from the `comments` element. Bubbles has none. Its entry text starts with an "Open on Bubbles" link, so `parse_feed` takes the link from there and removes that paragraph.
+- `Sighting` loses `score` and `comments`. The order never used them, and no screen in §6 shows them.
+- The cost is that the list cannot show Hacker News points or comment counts. If Paul wants them, Hacker News needs its own parser again.
+
+## D2. `pydefuddle` comes from git until 0.2.0 is on PyPI (Default, 2026-12-25)
+
+Amends §7, §8. `[tool.uv.sources]` pins a commit of `phalt/pydefuddle`. R3 adds it. R3 no longer waits for a release.
+
+## D3. `pydefuddle` runs in its own process, without network requests (Default, 2026-12-25)
+
+Amends §5.4.
+
+- It is pure Python and took 3.5 s on a large page. In a thread it competes with the TUI for the interpreter lock, so keys can lag. `Esc` can also stop a process, but not a thread. R3 builds this and R4 measures the key delay.
+- smolreader calls `defuddle`, never `defuddle_async`. The async call sends X links to `api.fxtwitter.com`, which breaks constraint 5. So X posts and YouTube transcripts open in the browser.
+
+## D4. No publishing work while the repository is private (Default, 2026-12-25)
+
+Amends §7, §8 (R8). Paul keeps the repository private and does not expect to share it soon.
+
+- v1 has no Zensical site, installer, PyPI release, change log or licence file. The README is the documentation. A GitHub Pages site would be public, also from a private repository.
+- Paul installs with `uv tool install git+ssh://git@github.com/phalt/smolreader`.
+- The `Private :: Do Not Upload` classifier makes PyPI refuse an upload.
+- The user agent has the app name only. Its URL would be a 404 page.
+
+## D5. One `make check` until the slow tests arrive (Default, 2026-12-25)
+
+CI and the pre-push hook both run `make check`, which takes seconds. smolscribe splits it into fast and slow parts (smolscribe D51). R4 adds the first app tests and makes that split if the run gets slow.
+
+## D6. Images show as text (Default, 2026-12-25)
+
+The handoff does not mention images. The reader shows `[image: alt text]`. The saved file keeps the image link, so Obsidian loads the image from the site.
+
+## D7. Notes that are not saved stay reachable (Default, 2026-12-25)
+
+Amends §5.3, §6. The handoff has a gap. An article leaves the list after 14 days. Its draft stays on disk when it has a highlight or a note, but no screen shows it. The sidebar gets a **Notes** row that lists every article with a highlight or a note that is not in the vault.
+
+## Open questions
+
+| # | Question | Recommendation |
+| --- | --- | --- |
+| O1 | A story leaves the Hacker News front page in hours. §4 keeps only the last list from a site, but §5.3 says that stories stay 14 days. Which one? | Keep every fetched story for 14 days, and add a **Later** list that never expires. |
+| O2 | You save, then add a note the next day. §5.8 adds a dated section at the end. | Write the file again when it is byte for byte what smolreader wrote. Add at the end only when you edited it. This changes constraint 2. |
+| O3 | Does a save always include the full article? | Yes, as §5.8 says. Pages disappear. |
+| O4 | Do pages with no feed belong in v1? | Move them after v1. It is the least proven part: 3 of 4 made-up layouts. |
+| O5 | Which sites does Paul follow, and does a reader export them as OPML? | Test the parsers on that list before R2. Add a one-time OPML import if there are more than about 20. |
