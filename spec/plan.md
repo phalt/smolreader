@@ -56,7 +56,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [x] Unit: a story that left the site stays 14 days, and a story in Later stays after that (D8). A blog with only old posts shows them in its own row, not in All (D14).
 - [x] Unit: escape codes and Rich markup in a title print as plain text (constraint 7).
 - [x] Live: `smolreader list` shows today's stories. A link on Hacker News and Lobsters appears once with both tags.
-- [x] Perf: `smolreader list` from stored files, 20 sites with 30 stories each, fails at 0.5 s. Measured 0.27 s (median of 8 runs) in a cloud session, with the start of Python included.
+- [x] Perf: `smolreader list` from stored files, 20 sites with 30 stories each, fails at 0.5 s. Measured 0.30 s (median of 8 runs) in a cloud session, with the start of Python included.
 - [ ] Perf on Paul's Mac: the same list, and a refresh of his sites. A refresh fails at 10 s.
 
 ## R3. Read and save

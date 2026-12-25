@@ -9,10 +9,12 @@ HALF_LIFE = timedelta(hours=48)
 
 
 def merge(sightings: Iterable[Sighting], marks: Marks) -> list[Story]:
-    """One story for each article, in the order of the first sighting. Hidden stories are left out."""
+    """One story for each article, in the order of the first sighting. A site counts once in a story."""
     groups: dict[UrlKey, list[Sighting]] = {}
     for sighting in sightings:
-        groups.setdefault(marks.main_key(sighting.key), []).append(sighting)
+        group = groups.setdefault(marks.main_key(sighting.key), [])
+        if all(other.site_id != sighting.site_id for other in group):
+            group.append(sighting)
     return [Story(key, tuple(group)) for key, group in groups.items() if key not in marks.hidden]
 
 

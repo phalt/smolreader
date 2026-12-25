@@ -25,7 +25,6 @@ def sites_path(config_dir: Path) -> Path:
 
 
 def load_sites(config_dir: Path) -> tuple[Site, ...]:
-    """The sites in the order of the file. A missing file has no sites."""
     path = sites_path(config_dir)
     try:
         data = tomlkit.parse(path.read_text(encoding="utf-8")).unwrap()

@@ -15,20 +15,24 @@ from smolreader.model import Sighting, Site, UrlKey
 from smolreader.text import clean_line, clean_text
 from smolreader.urls import is_web_url, url_key
 
-_TAG = re.compile(r"<[^>]+>")
-_LINK = re.compile(r"<a\b[^>]*>.*?</a>", re.DOTALL | re.IGNORECASE)
+# These run on text from the network, so no pattern may read the same text twice.
+_TAG = re.compile(r"<[^<>]+>")
+_LINK = re.compile(r"<a\b[^<>]*>(?:(?!<a\b).)*?</a>", re.DOTALL | re.IGNORECASE)
 _BUBBLES_LINK = re.compile(r'\s*<p><a href="([^"]+)">[^<]*Open on Bubbles</a></p>')
 
 
 class FeedError(Exception):
-    """The page is not a feed."""
+    pass
 
 
 def parse_feed(page: Page, site: Site, now: datetime) -> tuple[Sighting, ...]:
     headers = {"content-type": page.media_type + (f"; charset={page.charset}" if page.charset else "")}
     # A stream, because feedparser opens text that looks like an address or a file name.
     # `text.clean_*` makes the text safe for a terminal, so feedparser does not need to change the HTML.
-    feed = feedparser.parse(io.BytesIO(page.body), response_headers=headers, sanitize_html=False)
+    try:
+        feed = feedparser.parse(io.BytesIO(page.body), response_headers=headers, sanitize_html=False)
+    except Exception as error:  # feedparser raises many types for broken XML. One bad site must not stop the list.
+        raise FeedError("broken feed") from error
     if not feed.get("version"):
         raise FeedError("not a feed")
     found: dict[UrlKey, Sighting] = {}
@@ -91,7 +95,9 @@ def _has_words(body: str) -> bool:
 def _posted_at(entry: Mapping[str, Any], now: datetime) -> datetime:
     """`now` when the feed gives no date. A date in the future would keep a story at the top."""
     # `keys`, because feedparser warns when `get` looks for an update date that the feed does not have.
-    parsed = next((entry[name] for name in ("published_parsed", "updated_parsed") if name in entry.keys()), None)
+    parsed = next(
+        (entry[name] for name in ("published_parsed", "updated_parsed") if name in entry.keys() and entry[name]), None
+    )
     if parsed is None:
         return now
     try:

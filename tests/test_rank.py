@@ -42,3 +42,19 @@ def test_same_as_joins_two_addresses_and_hidden_removes_both():
     assert [(s.key, len(s.sightings)) for s in merge(sightings, Marks(same_as=same))] == [("long", 2), ("other", 1)]
     hidden = Marks(hidden=frozenset({UrlKey("long")}), same_as=same)
     assert [s.key for s in merge(sightings, hidden)] == ["other"]
+
+
+def test_two_addresses_of_one_article_on_one_site_count_once():
+    marks = Marks(same_as={UrlKey("short"): UrlKey("long")})
+    (story,) = merge([seen("long", "hn", 1, 1), seen("short", "hn", 2, 1)], marks)
+    assert [s.rank for s in story.sightings] == [1]
+
+
+def test_the_score_halves_in_48_hours():
+    assert order(seen("two days", "a", 1, 48), seen("rank 11", "a", 11, 0)) == ["rank 11", "two days"]
+    assert order(seen("rank 13", "a", 13, 0), seen("two days", "a", 1, 47)) == ["two days", "rank 13"]
+
+
+def test_the_newest_is_first_when_two_scores_are_equal():
+    old = [seen("old", site, 14, 48) for site in ("a", "b")]
+    assert order(*old, seen("new", "c", 14, 0)) == ["new", "old"]

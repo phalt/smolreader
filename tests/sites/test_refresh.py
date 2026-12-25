@@ -76,19 +76,19 @@ def test_a_failure_keeps_the_last_good_list():
 
 
 def test_asks_a_site_once_in_10_minutes():
-    assert is_due(Snapshot(), NOW)
-    checked = Snapshot(checked_at=NOW)
-    assert not is_due(checked, NOW + timedelta(minutes=9, seconds=59))
-    assert is_due(checked, NOW + timedelta(minutes=10))
+    assert is_due(Snapshot(), SITE, NOW)
+    checked = updated(Snapshot(), SITE, feed("a"), NOW, Marks())
+    assert not is_due(checked, SITE, NOW + timedelta(minutes=9, seconds=59))
+    assert is_due(checked, SITE, NOW + timedelta(minutes=10))
 
 
 def test_waits_as_long_as_the_site_asks_but_at_most_a_day():
     def after(wait: timedelta) -> Snapshot:
         return updated(Snapshot(), SITE, FetchFailed("blocked", "HTTP 429", wait), NOW, Marks())
 
-    assert not is_due(after(timedelta(hours=1)), NOW + timedelta(minutes=59))
-    assert is_due(after(timedelta(hours=1)), NOW + timedelta(hours=1))
-    assert is_due(after(timedelta(days=900)), NOW + DAY)
+    assert not is_due(after(timedelta(hours=1)), SITE, NOW + timedelta(minutes=59))
+    assert is_due(after(timedelta(hours=1)), SITE, NOW + timedelta(hours=1))
+    assert is_due(after(timedelta(days=900)), SITE, NOW + DAY)
 
 
 def test_a_snapshot_reads_back_the_same(tmp_path):
@@ -107,3 +107,14 @@ def test_a_missing_or_broken_snapshot_is_empty(tmp_path):
     for content in (b"", b"{", b"[]", b"{}"):
         (tmp_path / "sites" / "s.json").write_bytes(content)
         assert store.read("s") == Snapshot()
+
+
+def test_a_good_reply_ends_the_wait():
+    waiting = updated(Snapshot(), SITE, FetchFailed("blocked", "HTTP 429", timedelta(hours=1)), NOW, Marks())
+    assert updated(waiting, SITE, feed("a"), NOW + timedelta(hours=1), Marks()).wait_until is None
+
+
+def test_new_settings_make_a_site_due_at_once():
+    checked = updated(Snapshot(), SITE, feed("a"), NOW, Marks())
+    assert is_due(checked, replace(SITE, limit=5), NOW)
+    assert is_due(checked, replace(SITE, url="https://s.example/other"), NOW)

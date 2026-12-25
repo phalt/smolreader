@@ -13,15 +13,22 @@ MAX_WAIT = timedelta(days=1)
 """The most that a `Retry-After` header can stop a site. A wrong header must not stop it for ever."""
 
 
-def is_due(snapshot: Snapshot, now: datetime) -> bool:
+def is_same_request(snapshot: Snapshot, site: Site) -> bool:
+    return (snapshot.url, snapshot.limit) == (site.url, site.limit)
+
+
+def is_due(snapshot: Snapshot, site: Site, now: datetime) -> bool:
+    """A site is due at once when its settings changed."""
+    if not is_same_request(snapshot, site):
+        return True
     if snapshot.wait_until is not None and now < snapshot.wait_until:
         return False
     return snapshot.checked_at is None or now - snapshot.checked_at >= MIN_INTERVAL
 
 
 def updated(old: Snapshot, site: Site, fetched: Fetched, now: datetime, marks: Marks) -> Snapshot:
-    """The snapshot after one request. A failure keeps the last good list."""
-    checked = replace(old, checked_at=now, wait_until=None, error=None)
+    """A failure keeps the last good list."""
+    checked = replace(old, url=site.url, limit=site.limit, checked_at=now, wait_until=None, error=None)
     match fetched:
         case NotModified():
             return checked

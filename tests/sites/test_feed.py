@@ -1,5 +1,6 @@
 """The fixtures are real replies from 2026-12-25. `bubbles.xml` is cut to 5 stories."""
 
+import time
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -102,6 +103,41 @@ def test_uses_the_charset_of_the_reply():
 def test_a_page_that_is_not_a_feed(body):
     with pytest.raises(FeedError):
         parse(body)
+
+
+@pytest.mark.parametrize("title", ["x &#xD83D;&#xDE00; & y", "x &#99999999; y"])
+def test_broken_xml_that_feedparser_cannot_read(title):
+    with pytest.raises(FeedError):
+        parse(rss(f"<title>{title}</title><link>/a</link>"))
+
+
+@pytest.mark.parametrize("piece", ["&lt;a&gt;", "&lt;", "&lt;a", "&#157;"])
+def test_a_large_body_of_open_tags_does_not_stop_the_app(piece):
+    started = time.monotonic()
+    parse(rss(f"<title>{piece * 50_000}</title><link>/a</link><description>{piece * 50_000}</description>"))
+    assert time.monotonic() - started < 5
+
+
+@pytest.mark.parametrize(
+    "date",
+    [
+        "<pubDate>soon</pubDate><dc:date>2026-12-01T00:00:00Z</dc:date>",
+        "<dc:date>2026-12-01T00:00:00Z</dc:date>",
+    ],
+)
+def test_uses_the_other_date_when_the_first_one_is_bad(date):
+    body = rss(f"<title>a</title><link>/a</link>{date}")
+    body = body.replace(b"<rss ", b'<rss xmlns:dc="http://purl.org/dc/elements/1.1/" ')
+    assert parse(body)[0].posted_at == datetime(2026, 12, 1, tzinfo=UTC)
+
+
+def test_uses_the_updated_date_and_the_full_text_of_an_atom_entry():
+    entry = (
+        '<entry><title>a</title><link href="/a"/><updated>2026-12-01T00:00:00Z</updated>'
+        '<summary>Short</summary><content type="html">Full \u202etext</content></entry>'
+    )
+    (story,) = parse(f'<feed xmlns="http://www.w3.org/2005/Atom"><title>x</title>{entry}</feed>'.encode())
+    assert (story.posted_at, story.feed_html) == (datetime(2026, 12, 1, tzinfo=UTC), "Full text")
 
 
 def test_an_empty_feed_has_no_stories():

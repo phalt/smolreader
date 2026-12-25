@@ -1,6 +1,9 @@
 """One JSON file for each site, so that two refreshes never write one file."""
 
+import fcntl
 import json
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
@@ -12,11 +15,14 @@ from smolreader.store.files import write_atomic
 
 @dataclass(frozen=True)
 class Snapshot:
-    """What we know about one site. `live` is in its feed now, in its order. `gone` was in its feed before.
+    """What we know about one site. `url` and `limit` are the settings of the last request.
 
+    `live` is in its feed now, in its order. `gone` was in its feed before.
     `error` is why the last refresh failed. `wait_until` is when the site lets us ask again.
     """
 
+    url: str | None = None
+    limit: int | None = None
     live: tuple[Sighting, ...] = ()
     gone: tuple[Sighting, ...] = ()
     etag: str | None = None
@@ -29,6 +35,14 @@ class Snapshot:
 class SnapshotStore:
     def __init__(self, data_dir: Path) -> None:
         self.folder = data_dir / "sites"
+
+    @contextmanager
+    def lock(self, site_id: str) -> Generator[None]:
+        """Waits while another smolreader refreshes the site, so that the older reply cannot replace the newer one."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        with (self.folder / f"{site_id}.lock").open("w") as file:
+            fcntl.flock(file, fcntl.LOCK_EX)
+            yield
 
     def read(self, site_id: str) -> Snapshot:
         """An empty snapshot when the file is missing or broken: the next refresh writes it again."""
@@ -44,6 +58,8 @@ class SnapshotStore:
 
 def _from_json(data: dict[str, Any]) -> Snapshot:
     return Snapshot(
+        url=data["url"],
+        limit=data["limit"],
         live=tuple(map(_sighting, data["live"])),
         gone=tuple(map(_sighting, data["gone"])),
         etag=data["etag"],
