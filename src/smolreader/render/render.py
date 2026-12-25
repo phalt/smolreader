@@ -49,7 +49,7 @@ def render_note(draft: Draft, saved: date, template_dir: Path) -> str:
         published=article.published,
         saved=saved.isoformat(),
         links=draft.links,
-        model=draft.model,
+        model=draft.assist.model if draft.assist else "",
         summary=draft.assist.summary.strip() if draft.assist else "",
         tags=draft.assist.tags if draft.assist else (),
         note=draft.note.strip(),

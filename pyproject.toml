@@ -6,10 +6,12 @@ readme = "README.md"
 requires-python = ">=3.14"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
+    "feedparser>=6.0.12",
     "httpx>=0.28",
     "jinja2>=3.1",
     "markdown-it-py>=4",
     "pydefuddle",
+    "tomlkit>=0.15.3",
     "typer>=0.29",
 ]
 
@@ -45,10 +47,26 @@ include_external_packages = true
 name = "Each library stays inside its adapter module"
 type = "forbidden"
 source_modules = ["smolreader"]
-forbidden_modules = ["httpx", "jinja2", "markdown_it", "pydefuddle"]
-ignore_imports = [
+forbidden_modules = ["feedparser", "httpx", "jinja2", "markdown_it", "pydefuddle"]
+ignored_imports = [
     "smolreader.blocks -> markdown_it",
     "smolreader.extract -> pydefuddle",
     "smolreader.fetch -> httpx",
     "smolreader.render.render -> jinja2",
+    "smolreader.sites.feed -> feedparser",
+]
+
+[[tool.importlinter.contracts]]
+name = "Each layer imports only the layers below it"
+type = "layers"
+layers = [
+    "smolreader.cli",
+    "smolreader.api",
+    "smolreader.writer | smolreader.extract",
+    "smolreader.render",
+    "smolreader.sites | smolreader.config",
+    "smolreader.rank | smolreader.fetch",
+    "smolreader.store",
+    "smolreader.blocks | smolreader.urls | smolreader.text | smolreader.paths",
+    "smolreader.model",
 ]

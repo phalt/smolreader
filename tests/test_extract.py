@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from smolreader.extract import UNREADABLE, Cancelled, decode, extract, extract_feed
+from smolreader.extract import Cancelled, decode, extract, extract_feed, main_address
 from smolreader.fetch import Page
 from smolreader.model import Article, Extraction, NoArticle, UrlKey
 
@@ -81,12 +81,12 @@ def test_too_little_text():
 
 def test_a_child_that_crashes_is_unreadable(monkeypatch):
     monkeypatch.setattr(sys, "executable", shutil.which("false"))
-    assert read(page(ARTICLE_HTML)) == NoArticle(UNREADABLE)
+    assert read(page(ARTICLE_HTML)) == NoArticle("unreadable")
 
 
 def test_a_slow_page_is_unreadable():
     started = time.monotonic()
-    assert extract(page(BIG_HTML), KEY, threading.Event(), timeout_s=0.2) == NoArticle(UNREADABLE)
+    assert extract(page(BIG_HTML), KEY, threading.Event(), timeout_s=0.2) == NoArticle("unreadable")
     assert time.monotonic() - started < 1
 
 
@@ -142,3 +142,25 @@ def test_a_feed_entry_keeps_all_its_text():
 
 def test_a_short_feed_entry_is_too_little_text():
     assert extract_feed("<p>Read more</p>", KEY, URL, "", threading.Event()) == NoArticle("too_little_text")
+
+
+@pytest.mark.parametrize(
+    ("link", "address"),
+    [
+        ("", "https://a.example/post?id=1"),
+        ('<link rel="canonical" href="/post">', "https://a.example/post"),
+        ("<LINK href='https://a.example/p?a=1&amp;b=2' REL=canonical>", "https://a.example/p?a=1&b=2"),
+        ('<link rel="canonical" href="https://b.example/post">', "https://a.example/post?id=1"),
+        ('<link rel="stylesheet" href="/style.css">', "https://a.example/post?id=1"),
+        ('<link rel="canonical" href="https://a.example/">', None),
+    ],
+)
+def test_main_address(link, address):
+    found = Page("https://a.example/post?id=1", link.encode(), "text/html", None, None, None)
+    assert main_address(found, "https://a.example/old") == address
+
+
+def test_a_dead_article_that_redirects_to_the_home_page_has_no_main_address():
+    home = Page("https://a.example/", b"", "text/html", None, None, None)
+    assert main_address(home, "https://a.example/dead") is None
+    assert main_address(home, "https://a.example") == "https://a.example/"

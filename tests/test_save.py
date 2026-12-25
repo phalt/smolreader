@@ -4,28 +4,27 @@ import os
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import date
+from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
-from smolreader.api import read_article
-from smolreader.extract import Cancelled
-from smolreader.fetch import Fetcher
+from smolreader.api import Cancelled, Reader
+from smolreader.fetch import MAX_BYTES
 from smolreader.model import Article, Highlight, NoArticle
-from smolreader.store.drafts import Drafts, Link
+from smolreader.store.drafts import Drafts
 from smolreader.urls import url_key
 
 ARTICLE_HTML = (Path(__file__).parent / "fixtures" / "article.html").read_bytes()
 FEED_HTML = "<p>" + "feed " * 60 + "</p>"
-HN = Link("Hacker News", "https://news.ycombinator.com/item?id=1")
-LOBSTERS = Link("Lobsters", "https://lobste.rs/s/abc")
 
 
 class Handler(BaseHTTPRequestHandler):
     seen: list[str] = []
+    feeds: dict[str, bytes] = {}
 
     def log_message(self, format: str, *args: object) -> None:
         pass
@@ -42,6 +41,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
             case "/pdf":
                 self.reply(200, "application/pdf", b"%PDF")
+            case "/big":
+                self.reply(200, "text/html", b" " * (MAX_BYTES + 1))
+            case path if path in self.feeds:
+                self.reply(200, "application/rss+xml", self.feeds[path])
             case "/short":
                 self.reply(200, "text/html", b"<p>Please turn on JavaScript.</p>")
             case _:
@@ -64,55 +67,85 @@ def site() -> Iterator[str]:
 
 
 @pytest.fixture
-def fetcher() -> Iterator[Fetcher]:
-    with Fetcher(max_bytes=len(ARTICLE_HTML)) as fetcher:
-        yield fetcher
+def follow(site: str, tmp_path: Path) -> Callable[..., Reader]:
+    """A reader with two sites. Both show `stories`: a path and the text in the feed."""
+
+    def make(*stories: tuple[str, str]) -> Reader:
+        items = "".join(
+            f"<item><title>From the feed</title><link>{site}{path}</link>"
+            f"<comments>https://NAME.example/{path}</comments><description>{escape(text)}</description></item>"
+            for path, text in stories
+        )
+        for name in ("hn", "lobsters"):
+            Handler.feeds[f"/{name}.xml"] = (
+                f'<rss version="2.0"><channel>{items.replace("NAME", name)}</channel></rss>'.encode()
+            )
+        config = tmp_path / "config"
+        config.mkdir(exist_ok=True)
+        (config / "sites.toml").write_text(
+            "".join(
+                f'[[site]]\nid = "{name}"\nname = "{name}"\ntag = "X"\nurl = "{site}/{name}.xml"\n'
+                for name in ("hn", "lobsters")
+            )
+        )
+        reader = Reader(config, tmp_path / "data")
+        reader.refresh()
+        return reader
+
+    return make
 
 
-def test_a_page_with_no_article_gives_the_reason(site, fetcher, tmp_path):
-    def read(url: str, feed_html: str | None = None):
-        return read_article(url, fetcher=fetcher, data_dir=tmp_path, feed_html=feed_html)
-
-    assert read(f"{site}/missing") == NoArticle("blocked")
-    assert read(f"{site}/pdf") == NoArticle("not_html")
-    assert read(f"{site}/short") == NoArticle("too_little_text")
-    assert read("http://127.0.0.1:1/") == NoArticle("unreachable")
-    assert read(f"{site}/missing", feed_html="<p>Read more</p>") == NoArticle("blocked")
-    with Fetcher(max_bytes=10) as small:
-        assert read_article(f"{site}/enough", fetcher=small, data_dir=tmp_path) == NoArticle("too_big")
-    assert list(tmp_path.iterdir()) == []
+@pytest.fixture
+def reader(tmp_path: Path) -> Reader:
+    return Reader(tmp_path / "config", tmp_path / "data")
 
 
-def test_the_feed_text_replaces_a_page_with_no_article(site, fetcher, tmp_path):
-    url = f"{site}/short"
-    found = read_article(url, fetcher=fetcher, data_dir=tmp_path, title="From the feed", feed_html=FEED_HTML)
+def test_a_page_with_no_article_gives_the_reason(site, reader, tmp_path):
+    assert reader.read(f"{site}/missing") == NoArticle("blocked")
+    assert reader.read(f"{site}/pdf") == NoArticle("not_html")
+    assert reader.read(f"{site}/short") == NoArticle("too_little_text")
+    assert reader.read(f"{site}/big") == NoArticle("too_big")
+    assert reader.read("http://127.0.0.1:1/") == NoArticle("unreachable")
+    assert not (tmp_path / "data").exists()
+
+
+def test_the_feed_text_replaces_a_page_with_no_article(site, follow):
+    reader = follow(("/short", FEED_HTML), ("/missing", "<p>Read more</p>"), ("/enough", FEED_HTML))
+    found = reader.read(f"{site}/short")
     assert isinstance(found, Article)
-    assert (found.title, found.url, found.markdown) == ("From the feed", url, ("feed " * 60).strip())
+    assert (found.title, found.url, found.markdown) == ("From the feed", f"{site}/short", ("feed " * 60).strip())
+    assert reader.read(f"{site}/missing") == NoArticle("blocked")
+    page = reader.read(f"{site}/enough")
+    assert isinstance(page, Article) and page.title == "Why SQLite is enough"
 
 
-def test_a_page_with_an_article_wins_over_the_feed_text(site, fetcher, tmp_path):
-    found = read_article(f"{site}/enough", fetcher=fetcher, data_dir=tmp_path, feed_html=FEED_HTML)
-    assert isinstance(found, Article) and found.title == "Why SQLite is enough"
+def test_the_draft_has_the_discussions_of_the_story(site, follow):
+    reader = follow(("/enough", ""))
+    found = reader.read(f"{site}/enough")
+    assert isinstance(found, Article)
+    draft = reader.drafts.load(found.key)
+    assert draft is not None and [link.name for link in draft.links] == ["hn", "lobsters"]
 
 
-def test_an_open_article_comes_from_the_draft(site, fetcher, tmp_path):
-    url = f"{site}/moved"
-    first = read_article(url, fetcher=fetcher, data_dir=tmp_path, links=[HN])
+def test_two_addresses_of_one_article_share_the_draft_and_the_story(site, follow):
+    reader = follow(("/moved", ""), ("/enough", ""))
+    assert len(reader.all_stories()) == 2
+    first = reader.read(f"{site}/moved")
     assert isinstance(first, Article)
-    assert (first.key, first.url) == (url_key(url), f"{site}/enough")
+    assert (first.key, first.url) == (url_key(f"{site}/moved"), f"{site}/enough")
+    assert len(reader.all_stories()) == 1
     requests = len(Handler.seen)
-    assert read_article(url, fetcher=fetcher, data_dir=tmp_path, links=[LOBSTERS]) == first
+    assert reader.read(f"{site}/enough") == first
+    assert reader.read(f"{site}/moved") == first
     assert len(Handler.seen) == requests
-    draft = Drafts(tmp_path).load(first.key)
-    assert draft is not None and draft.links == (HN, LOBSTERS)
 
 
-def test_a_cancel_leaves_no_draft(site, fetcher, tmp_path):
+def test_a_cancel_leaves_no_draft(site, reader, tmp_path):
     cancel = threading.Event()
     cancel.set()
     with pytest.raises(Cancelled):
-        read_article(f"{site}/enough", fetcher=fetcher, data_dir=tmp_path, cancel=cancel)
-    assert list(tmp_path.iterdir()) == []
+        reader.read(f"{site}/enough", cancel)
+    assert not (tmp_path / "data").exists()
 
 
 class Terminal:

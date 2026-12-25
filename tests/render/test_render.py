@@ -74,8 +74,9 @@ def test_the_whole_file():
             highlight("a", 1, "boring", start=28),
         ),
         note="Same limit as our session files.\n",
-        assist=Assist("Most small services never outgrow one file.\nSo keep it.", ("sqlite", "databases")),
-        model="gemma4:e4b",
+        assist=Assist(
+            "Most small services never outgrow one file.\nSo keep it.", ("sqlite", "databases"), "gemma4:e4b"
+        ),
     )
     assert render_note(draft, SAVED, NO_TEMPLATES) == (FIXTURES / "note.md").read_text(encoding="utf-8")
 

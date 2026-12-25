@@ -21,14 +21,13 @@ class Link:
 
 @dataclass(frozen=True)
 class Draft:
-    """`note` is the general note. `model` wrote `assist`."""
+    """`note` is the general note."""
 
     article: Article
     links: tuple[Link, ...] = ()
     highlights: tuple[Highlight, ...] = ()
     note: str = ""
     assist: Assist | None = None
-    model: str | None = None
 
 
 def draft_id(key: UrlKey) -> str:
@@ -52,8 +51,7 @@ class Drafts:
             links=links,
             highlights=tuple(Highlight(**highlight) for highlight in highlights),
             note=(_read(folder / "note.md") or b"").decode(),
-            assist=None if reply is None else Assist(reply["summary"], tuple(reply["tags"])),
-            model=None if reply is None else reply["model"],
+            assist=None if reply is None else Assist(reply["summary"], tuple(reply["tags"]), reply["model"]),
         )
 
     def save_article(self, article: Article, links: Sequence[Link]) -> None:

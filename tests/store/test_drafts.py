@@ -26,7 +26,7 @@ def test_a_draft_has_your_notes_and_the_reply_of_the_model(tmp_path):
     reply = {"model": "gemma4:e4b", "summary": "Short.", "tags": ["japan"]}
     (tmp_path / "drafts" / draft_id(KEY) / "assist.json").write_text(json.dumps(reply))
     assert drafts.load(KEY) == Draft(
-        ARTICLE, LINKS, tuple(highlights), "my\r\nnote\n", Assist("Short.", ("japan",)), "gemma4:e4b"
+        ARTICLE, LINKS, tuple(highlights), "my\r\nnote\n", Assist("Short.", ("japan",), "gemma4:e4b")
     )
 
 

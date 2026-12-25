@@ -3,6 +3,7 @@
 pydefuddle runs in a child process, because a cancel can stop a process but not a thread (D3).
 """
 
+import html
 import json
 import re
 import subprocess
@@ -10,24 +11,27 @@ import sys
 import threading
 import time
 from datetime import datetime
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any
+from urllib.parse import urljoin, urlsplit
 
 from smolreader.model import Article, Extraction, NoArticle, UrlKey
 from smolreader.text import clean_line, clean_text
+from smolreader.urls import is_web_url
 
 if TYPE_CHECKING:
     from smolreader.fetch import Page
 
 TIMEOUT_S = 60.0
 MIN_WORDS = 50
-UNREADABLE: Literal["too_little_text"] = "too_little_text"
-"""The child crashed or was too slow. Change this when `NoArticle` has a reason for it."""
 
 _HTML = ("text/html", "application/xhtml+xml")
 _POLL_S = 0.05
 _BOMS = ((b"\xef\xbb\xbf", "utf-8-sig"), (b"\xff\xfe", "utf-16"), (b"\xfe\xff", "utf-16"))
 _META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?\s*([\w:.-]+)""", re.IGNORECASE)
 _META_SEARCH_BYTES = 4096
+_LINK_TAG = re.compile(r"<link\b[^>]*>", re.IGNORECASE)
+_CANONICAL = re.compile(r"""\brel\s*=\s*["']?canonical\b""", re.IGNORECASE)
+_HREF = re.compile(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.IGNORECASE)
 # Browsers read these two as windows-1252. With the real ones, the curly quotes of old pages become control codes.
 _WINDOWS = {"iso-8859-1", "latin-1", "latin1", "ascii", "us-ascii"}
 # A feed entry is only the article, so no part of it is clutter.
@@ -53,10 +57,26 @@ def extract(
 
 
 def extract_feed(
-    html: str, key: UrlKey, url: str, title: str, cancel: threading.Event, timeout_s: float = TIMEOUT_S
+    entry: str, key: UrlKey, url: str, title: str, cancel: threading.Event, timeout_s: float = TIMEOUT_S
 ) -> Extraction:
-    """`html` is the article text from a feed entry."""
-    return _extract(html, _FEED_OPTIONS, key, url, title, cancel, timeout_s)
+    """`entry` is the article text from a feed entry."""
+    return _extract(entry, _FEED_OPTIONS, key, url, title, cancel, timeout_s)
+
+
+def main_address(page: Page, opened: str) -> str | None:
+    """The address that the page gives for itself: its canonical link on the same host, or the end of a redirect.
+
+    A dead article often redirects to the home page. That is None, because it would join all the dead articles.
+    """
+    address = page.url
+    for tag in _LINK_TAG.findall(decode(page.body, page.charset)):
+        if _CANONICAL.search(tag) and (href := _HREF.search(tag)):
+            canonical = urljoin(page.url, html.unescape(href[1] or href[2] or href[3] or ""))
+            if is_web_url(canonical) and urlsplit(canonical).hostname == urlsplit(page.url).hostname:
+                address = canonical
+            break
+    is_home = urlsplit(address).path in ("", "/") and not urlsplit(address).query
+    return None if is_home and urlsplit(opened).path not in ("", "/") else address
 
 
 def decode(body: bytes, charset: str | None) -> str:
@@ -78,13 +98,13 @@ def decode(body: bytes, charset: str | None) -> str:
 
 
 def _extract(
-    html: str, options: dict[str, Any], key: UrlKey, url: str, title: str, cancel: threading.Event, timeout_s: float
+    source: str, options: dict[str, Any], key: UrlKey, url: str, title: str, cancel: threading.Event, timeout_s: float
 ) -> Extraction:
-    request = json.dumps({"html": html, "url": url, "options": options}).encode()
+    request = json.dumps({"html": source, "url": url, "options": options}).encode()
     try:
         found = json.loads(_run_child(request, cancel, timeout_s))
     except TimeoutError, ValueError:
-        return NoArticle(UNREADABLE)
+        return NoArticle("unreadable")
     if found["words"] < MIN_WORDS:
         return NoArticle("too_little_text")
     return Article(
