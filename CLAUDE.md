@@ -21,7 +21,7 @@ Paul dictates. "Small reader" and "small scribe" mean smolreader and smolscribe.
 
 ## Rules
 
-- Section 2 of `spec/handoff.md` lists the constraints. They are more important than any feature.
+- Section 2 of `spec/handoff.md` lists the constraints. They are more important than any feature. D9 changes constraint 2.
 - Ask Paul before you add a runtime dependency that section 7 of the handoff does not list. Add a listed one in the PR that first uses it.
 - Stored data is plain text only: Markdown, TOML, JSON Lines, JSON.
 - Only the adapter module for a library imports that library. The import-linter contract in `pyproject.toml` enforces this. When you add an adapter, add its one import to `ignore_imports` in that contract.

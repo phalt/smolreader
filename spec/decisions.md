@@ -70,11 +70,20 @@ Amends §4, §5.3, §6. A story can leave the Hacker News front page in hours.
 - `sites/<site id>.json` holds every story fetched from the site in the last 14 days, not only the last list. A refresh updates the rank of a story that is still on the site. A story that left keeps its last rank and sinks with age.
 - `l` puts a story in **Later**, or takes it out. `events.jsonl` records both. Later is a row in the sidebar. A story in Later never expires, so its sighting stays in the site file after 14 days.
 
+## D9. A second save rewrites a file that you did not edit (Decided by Paul, 2026-12-25)
+
+Amends §2 (constraint 2), §5.8. This differs from smolscribe D5.
+
+- Constraint 2 is now: smolreader never changes or deletes text in the vault that it did not write. It replaces a file only when the file is byte for byte what smolreader last wrote.
+- `save_started` and `saved` in `events.jsonl` record the path and the SHA-256 of the bytes. Before a second save, `writer.py` compares the file with that hash.
+- Same hash: it writes the new note to a temporary file in the same folder, then renames it over the old one. The new highlight and its callout go in their place in the article.
+- Different hash: you edited the file. The new notes go in a dated section at the end, as §5.8 says. smolreader never rewrites that file again.
+- After a crash, a file that matches the hash in `save_started` is a finished save.
+
 ## Open questions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| O2 | You save, then add a note the next day. §5.8 adds a dated section at the end. | Write the file again when it is byte for byte what smolreader wrote. Add at the end only when you edited it. This changes constraint 2. |
 | O3 | Does a save always include the full article? | Yes, as §5.8 says. Pages disappear. |
 | O4 | Do pages with no feed belong in v1? | Move them after v1. It is the least proven part: 3 of 4 made-up layouts. |
 | O5 | Which sites does Paul follow, and does a reader export them as OPML? | Test the parsers on that list before R2. Add a one-time OPML import if there are more than about 20. |

@@ -11,7 +11,7 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | R0 | Repository, checks, spec | none | yes |
 | R1 | Live site spike | none | no |
 | R2 | Feeds, duplicates, order, `smolreader list` | R1, O5 | no |
-| R3 | Read and save, no model | R0, O2, O3 | the saved files |
+| R3 | Read and save, no model | R0, O3 | the saved files |
 | R4 | List and reader screens, Smol | R2, R3 | yes, screens |
 | R5 | Highlights and notes | R4 | yes, keys and screens |
 | R6 | Add sites in the app | R4 | yes, screens |
@@ -50,6 +50,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [ ] Files: `extract.py`, `store/drafts.py`, `writer.py` (from smolscribe `writers/file.py`), `render/`, `cli.py`. Dependencies: `pydefuddle` (D2), `jinja2`.
 - [ ] Unit: each `NoArticle` reason, and the feed text when the page is blocked. A golden file for the note.
 - [ ] Unit: kill the process at each step of a save and run it again. There is one file, and it is complete.
+- [ ] Unit: a second save rewrites an unedited file, and adds to the end of a file with one changed byte (D9). No byte of an edited file changes.
 - [ ] Live: `smolreader save <url>` on 10 real articles. Paul opens the files in Obsidian and approves them.
 - [ ] Perf: time from the page response to the article for the five pages in the spike. No pass limit. The numbers go in decisions.md.
 
