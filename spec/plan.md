@@ -94,7 +94,7 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 ## R7. Summary and tags
 
 - [ ] Files: `assist.py` (from smolscribe `summary/ollama.py`).
-- [ ] Unit: a fake Ollama server that is off, has no model, stops halfway, fills the context or sends a reply that does not match the schema.
+- [x] Unit: a fake Ollama server that is off, has no model, stops halfway, fills the context or sends a reply that does not match the schema.
 - [ ] Live: Paul reads 10 summaries beside their articles and finds no invented facts.
 - [ ] Perf: the reader still scrolls while a summary runs. Fails at 100 ms.
 
