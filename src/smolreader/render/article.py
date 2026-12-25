@@ -1,5 +1,3 @@
-"""Puts your highlights and inline notes in the text of an article."""
-
 import re
 from collections import defaultdict
 from collections.abc import Sequence
@@ -36,7 +34,6 @@ def quoted(text: str) -> str:
 
 
 def with_highlights(markdown: str, highlights: Sequence[Highlight]) -> str:
-    """Only a block with a highlight changes."""
     by_block = defaultdict(list)
     for highlight in in_text_order(highlights):
         by_block[highlight.block].append(highlight)
@@ -76,7 +73,6 @@ def _title(quote: str) -> str:
 
 
 def _marked(source: str, quotes: Sequence[str]) -> str:
-    """Leaves out each mark that could change how the block looks."""
     if _NO_MARKS.search(source):
         return source
     spans: list[tuple[int, int]] = []

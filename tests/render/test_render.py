@@ -53,7 +53,6 @@ def highlight(id: str, block: int, quote: str, note: str | None = None, start: i
 
 
 def body(markdown: str, *highlights: Highlight) -> str:
-    """The article part of the file."""
     note = render_note(Draft(article(markdown), highlights=highlights), SAVED, NO_TEMPLATES)
     return note.partition("## Article\n\n")[2]
 

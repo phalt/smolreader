@@ -11,7 +11,7 @@ from smolreader import paths, rank
 from smolreader.config.file import ConfigError, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
-from smolreader.fetch import Fetcher, FetchFailed, Page
+from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
 from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
@@ -111,8 +111,8 @@ class Reader:
                     return self._opened(found, main_address(page, url), links)
             case FetchFailed(reason):
                 found = NoArticle(reason)
-            case _:
-                found = NoArticle("unreachable")  # "Not modified", but we did not ask that.
+            case NotModified():
+                found = NoArticle("unreachable")  # We did not ask that, so the site is wrong.
         if feeds := [s.feed_html for s in story.sightings if s.feed_html] if story else []:
             from_feed = extract_feed(max(feeds, key=len), key, url, title, cancel)
             if isinstance(from_feed, Article):

@@ -1,5 +1,3 @@
-"""Reads and saves articles from a real HTTP server on this computer, with the API and with the real command."""
-
 import os
 import subprocess
 import sys
@@ -77,8 +75,6 @@ def site() -> Iterator[str]:
 
 @pytest.fixture
 def follow(site: str, tmp_path: Path) -> Callable[..., Reader]:
-    """A reader with two sites. Both show `stories`: a path and the text in the feed."""
-
     def make(*stories: tuple[str, str]) -> Reader:
         items = "".join(
             f"<item><title>From the feed</title><link>{site}{path}</link>"
@@ -195,8 +191,6 @@ def test_a_cancel_leaves_no_draft(site, reader, tmp_path):
 
 
 class Terminal:
-    """Runs the real command with its own home folder."""
-
     def __init__(self, home: Path) -> None:
         self.home = home
         self.vault = home / "Documents" / "Second Brain"

@@ -1,5 +1,3 @@
-"""Reads `config.toml`."""
-
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -13,8 +11,6 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
-    """Saved articles go to `folder` in `vault`."""
-
     vault: Path
     folder: str = DEFAULT_FOLDER
 

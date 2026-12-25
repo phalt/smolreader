@@ -1,7 +1,4 @@
-"""Makes the text that goes in the vault. The only module that imports jinja2.
-
-The template environment comes from smolscribe `render/render.py` at 46ad055.
-"""
+"""The template environment comes from smolscribe `render/render.py` at 46ad055."""
 
 import json
 import re
@@ -24,8 +21,6 @@ _ISO_DATE = re.compile(r"\d{4}-\d\d-\d\d")
 
 @dataclass(frozen=True)
 class HighlightLine:
-    """One highlight in the list. `block_id` is None when the text is not in the file."""
-
     quote: str
     note: str
     block_id: str | None
@@ -37,7 +32,6 @@ class HighlightLine:
 
 
 def render_note(draft: Draft, saved: date, template_dir: Path) -> str:
-    """An `article.md.j2` in `template_dir` replaces the built-in template."""
     article = draft.article
     in_article = {block.number for block in to_blocks(article.markdown)}
     return _render(
@@ -59,7 +53,6 @@ def render_note(draft: Draft, saved: date, template_dir: Path) -> str:
 
 
 def render_section(added: date, note: str, highlights: Sequence[Highlight]) -> str:
-    """What `added` adds to a file that you edited. It has no links to the text, because the text has no block IDs."""
     return _render(
         None,
         "section.md.j2",
