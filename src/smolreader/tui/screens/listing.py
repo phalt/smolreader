@@ -15,13 +15,14 @@ from smolreader.model import Site
 from smolreader.tui.screens.add import AddScreen
 from smolreader.tui.screens.article import ArticleScreen
 from smolreader.tui.screens.base import ArticleKeys
+from smolreader.tui.screens.settings import open_settings
 from smolreader.tui.theme import colors
 from smolreader.tui.widgets.lists import Articles, Sidebar
 from smolreader.tui.widgets.picker import Picker
 from smolreader.tui.widgets.smol import CHEER_S, Mood, Smol
 
 KEYS = "Enter: read  s: save  d: discuss  x: hide  l: later  a: add  /: find  ?: help"
-SITE_KEYS = "Enter: articles  r: refresh  a: add site  ?: help  q: quit"
+SITE_KEYS = "Enter: articles  r: refresh  a: add site  c: settings  ?: help  q: quit"
 SAVED_KEYS = "Enter: read  s: save  e: edit file  d: discuss  /: find  ?: help"
 
 
@@ -40,6 +41,7 @@ class ListScreen(ArticleKeys):
         Binding("x", "hide"),
         Binding("r", "refresh"),
         Binding("a", "add"),
+        Binding("c", "settings"),
         Binding("slash", "find"),
         Binding("escape", "clear"),
         Binding("left", "side"),
@@ -85,8 +87,10 @@ class ListScreen(ArticleKeys):
         self.call_after_refresh(self._fit_smol)
 
     def on_screen_resume(self, _: ScreenResume) -> None:
-        """You can change the draft and the marks in the reader."""
+        """You can change the draft and the marks in the reader, and Smol in the settings."""
         self._load()
+        self.smol.redraw()
+        self._fit_smol()
 
     def _fit_smol(self) -> None:
         """Smol hides when the sites need its rows."""
@@ -221,7 +225,10 @@ class ListScreen(ArticleKeys):
         with self.prevent(Input.Changed):
             self.query_one(Input).value = ""
 
-    # Add a site
+    # Settings and sites
+
+    def action_settings(self) -> None:
+        open_settings(self.main)
 
     def action_add(self) -> None:
         self.app.push_screen(AddScreen(self.reader), self._added)

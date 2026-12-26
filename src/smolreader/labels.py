@@ -23,6 +23,10 @@ def no_summary(reason: str, detail: str, model: str, url: str) -> str:
     return _NO_SUMMARY[reason].format(detail=detail, model=model, url=url)
 
 
+def no_models(reason: str, detail: str, url: str) -> str:
+    return f"No reply from {url}" if reason == "unreachable" else f"Bad reply from {url}: {detail}"
+
+
 def age(then: datetime, now: datetime) -> str:
     hours = max(0, int((now - then).total_seconds() // 3600))
     if hours < 24:

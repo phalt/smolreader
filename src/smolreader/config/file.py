@@ -110,4 +110,4 @@ def to_folder(value: str) -> str:
     folder = PurePosixPath(value)
     if folder.is_absolute() or ".." in folder.parts:
         raise ConfigError(f"folder must be inside the vault: {value}")
-    return value
+    return str(folder)

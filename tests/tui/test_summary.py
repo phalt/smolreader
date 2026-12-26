@@ -8,7 +8,7 @@ from textual.widgets import Input, TextArea
 from smolreader.assist import AssistCall
 from smolreader.model import Assist
 from smolreader.tui.screens.article import ArticleScreen
-from smolreader.tui.screens.summary import TagsScreen
+from smolreader.tui.screens.line import LineScreen
 from smolreader.tui.widgets.reading import ReadingView
 from smolreader.tui.widgets.smol import Face
 from tests.demo import ARTICLE, QUOTE, SUMMARY, add_notes
@@ -265,7 +265,7 @@ def test_cancel_of_the_tags_changes_nothing(open_article, draft, tmp_path):
     async def steps(pilot: Pilot, article: ReadingView) -> None:
         for leave in ("escape", "enter"):
             await pilot.press("T")
-            assert isinstance(pilot.app.screen, TagsScreen)
+            assert isinstance(pilot.app.screen, LineScreen)
             assert pilot.app.screen.query_one(Input).value == "sqlite databases"
             await pilot.press(*([" ", "x"] if leave == "escape" else []), leave)
             assert isinstance(pilot.app.screen, ArticleScreen)
