@@ -83,7 +83,7 @@ class OpenArticle(ArticleKeys):
         """Calls `done` with the result, but not after you stopped the request or while the app quits."""
 
         def ended(result: T) -> None:
-            if self.request is request and self.is_attached:
+            if self.request is request and self.main.is_running:
                 self.set_request(None)
                 done(result)
 

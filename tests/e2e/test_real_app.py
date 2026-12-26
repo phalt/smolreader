@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.demo import STORIES
+from tests.demo import ARTICLE, QUOTE, STORIES
 from tests.e2e.sites import Web, environment
 from tests.e2e.terminal import Terminal
 from tests.ollama import FakeOllama, answer, use_ollama
@@ -262,3 +262,85 @@ def test_a_summary_and_your_tags_go_in_the_saved_file(home: Path, web: Web, olla
     text = note.read_text()
     assert '\ntags: ["sqlite", "queues", "Boring"]\n' in text
     assert "\n## Summary\n\n> Written by gemma4:e4b. One file is enough.\n\n## Article\n" in text
+
+
+def open_second(term: Terminal) -> None:
+    ready(term)
+    term.press("j", "enter")
+    term.wait_for("I have shipped the same boring database")
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_get_the_page_again_and_save(home: Path, web: Web, size: tuple[int, int]):
+    first = "I have shipped the same boring database for nine years."
+    with start(home, size) as term:
+        open_second(term)
+        term.press("v", "h", "j", "i", *"Steal this", "escape", "escape")
+        term.wait_for("Highlights 2")
+        term.press("s")
+        term.wait_for("Saved: ")
+        [note] = home.glob("Documents/Obsidian Vaults/My Vault/Reading/Articles from the web/*.md")
+        assert f"- {first} [[#^b-1|Go to text]]" in note.read_text()
+
+        web.articles["/0"] = "An update, from today.\n\n" + ARTICLE.replace(first, "I have a new job.")
+        term.press("R")
+        term.wait_for("Updated, 1 highlight not found")
+        assert article(term)[0].startswith("   An update, from today.")
+        assert "I have a new job. Writes from many" in term.text()
+        assert "▌ Steal this" in term.text()
+        assert "Highlights 1" in term.text() and "Not found 1" in term.text()
+        assert all(len(line) <= size[0] for line in term.lines())
+
+        assert "An update" not in note.read_text()
+        term.press("s")
+        end = time.monotonic() + 5  # The message of the first save can still show.
+        while "An update" not in note.read_text() and time.monotonic() < end:
+            term.settle(0.1, 0.1)
+        text = note.read_text()
+        assert (
+            f"## Highlights\n\n- {QUOTE} [[#^b-2|Go to text]]\n\t- Note: Steal this\n- {first}\n\n## Article\n" in text
+        )
+        assert f"I have a new job. =={QUOTE}== Reads never were. ^b-2\n\n> [!note] {QUOTE}\n> Steal this\n" in text
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_slow_page_and_a_page_that_can_be_another_one(home: Path, web: Web, size: tuple[int, int]):
+    with start(home, size) as term:
+        open_second(term)
+        web.slow.add("/0")
+        term.press("R")
+        assert term.lines()[-1].endswith("Esc: stop  v: highlight  n: note  s: save  ?: help")
+        term.press("escape")
+        assert "Esc: back" in term.lines()[-1]
+        web.slow.clear()
+
+        web.articles["/0"] = "Prove that you are not a robot. " * 10
+        for key in ("escape", "R"):
+            term.press("R")
+            term.wait_for("R: replace  Esc: keep  70 words, was 186")
+            assert "I have shipped the same boring database" in term.text()
+            term.press(key)
+        term.wait_for("Updated")
+        assert "Prove that you are not a robot." in term.text()
+        assert "I have shipped" not in term.text()
+
+
+def test_an_old_article_goes_when_the_app_starts(home: Path, web: Web):
+    drafts = home / ".local/share/smolreader/drafts"
+    with start(home) as term:
+        open_second(term)
+        term.press("escape", "k", "enter")
+        term.wait_for("I have shipped the same boring database")
+        term.press("n", *"Mine", "escape")
+    assert len(list(drafts.iterdir())) == 2
+    then = time.time() - 31 * 24 * 3600
+    for path in drafts.glob("*/*"):
+        os.utime(path, (then, then))
+    with start(home) as term:
+        ready(term)
+        [left] = drafts.iterdir()
+        assert (left / "note.md").read_text() == "Mine"
+        requests = len(web.asked)
+        term.press("j", "enter")
+        term.wait_for("I have shipped the same boring database")
+        assert web.asked[requests:] == ["/0"]
