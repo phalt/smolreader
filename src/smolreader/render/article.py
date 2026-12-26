@@ -3,6 +3,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 
 from smolreader.blocks import Block, adds_only_marks, to_blocks
+from smolreader.highlights import in_order
 from smolreader.model import Highlight
 
 TITLE_LENGTH = 60
@@ -22,10 +23,6 @@ def block_id(number: int) -> str:
     return f"b-{number}"
 
 
-def in_text_order(highlights: Sequence[Highlight]) -> list[Highlight]:
-    return sorted(highlights, key=lambda highlight: (highlight.block, highlight.start))
-
-
 def one_line(text: str) -> str:
     return _LIST_NUMBER.sub(r"\1\\\2", _MARKDOWN.sub(r"\\\1", " ".join(text.split())))
 
@@ -36,7 +33,7 @@ def quoted(text: str) -> str:
 
 def with_highlights(markdown: str, highlights: Sequence[Highlight]) -> str:
     by_block = defaultdict(list)
-    for highlight in in_text_order(highlights):
+    for highlight in in_order(highlights):
         by_block[highlight.block].append(highlight)
     lines = markdown.split("\n")
     parts = []

@@ -16,8 +16,10 @@ from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
+from smolreader.highlights import placed
 from smolreader.lists import Entry, Listing, Place
 from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
+from smolreader.prose import to_prose
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
 from smolreader.store.events import EventLog, Marks
@@ -247,6 +249,8 @@ class Reader:
         if config.vault is None:
             raise ConfigError(f"No vault in {config_path(self._config_dir)}")
         writer = Writer(self._saves, config.vault, config.folder, self._config_dir / "templates")
+        texts = {prose.number: prose.text for prose in to_prose(draft.article.markdown, draft.article.url)}
+        draft = replace(draft, highlights=placed(draft.highlights, texts))
         return writer.save(draft, self.now().astimezone().date())
 
     def ollama(self) -> Ollama:

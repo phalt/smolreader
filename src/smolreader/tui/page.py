@@ -1,11 +1,11 @@
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urlsplit
 
 from rich.cells import cell_len, set_cell_size
 from rich.text import Text
 
-from smolreader.highlights import in_order
+from smolreader.highlights import in_order, placed
 from smolreader.lists import Entry
 from smolreader.model import Article
 from smolreader.prose import Prose, plain, to_prose
@@ -40,9 +40,14 @@ class Page:
         return parts
 
 
-def page_of(draft: Draft) -> Page:
-    article = to_prose(draft.article.markdown, draft.article.url)
-    return Page(draft, [prose for prose in article if prose.lines or prose.kind == "rule"])
+def parsed(article: Article) -> list[Prose]:
+    found = to_prose(article.markdown, article.url)
+    return [prose for prose in found if prose.lines or prose.kind == "rule"]
+
+
+def page_of(draft: Draft, article: Sequence[Prose]) -> Page:
+    texts = {prose.number: prose.text for prose in article}
+    return Page(replace(draft, highlights=placed(draft.highlights, texts)), article)
 
 
 def title_line(entry: Entry, article: Article | None, width: int) -> Text:

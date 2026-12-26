@@ -15,7 +15,7 @@ from smolreader.highlights import Range, around, touched, with_note, with_parts,
 from smolreader.lists import Entry
 from smolreader.model import Assist, Highlight, NoArticle
 from smolreader.store.drafts import Draft
-from smolreader.tui.page import Page, page_of, title_line
+from smolreader.tui.page import Page, page_of, parsed, title_line
 from smolreader.tui.screens.confirm import ConfirmScreen
 from smolreader.tui.screens.summary import SummaryKeys
 from smolreader.tui.widgets.keybar import KeyBar
@@ -88,7 +88,7 @@ class ArticleScreen(SummaryKeys):
         if isinstance(found, NoArticle):
             return found
         draft = self.reader.drafts.load(found.key)
-        return page_of(draft or Draft(found))
+        return page_of(draft or Draft(found), parsed(found))
 
     def _show(self, result: Page | NoArticle) -> None:
         if self.cancel.is_set():
