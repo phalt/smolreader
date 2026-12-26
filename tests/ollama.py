@@ -30,6 +30,11 @@ def answer(summary: object = "Uv is fast.", tags: object = ("python",)) -> list[
     return stream(json.dumps({"summary": summary, "tags": tags}))
 
 
+def installed(*names: str) -> dict[str, object]:
+    """The reply of `GET /api/tags`. The keys are from docs/api.md of Ollama (checked 2026-12-26)."""
+    return {"models": [{"name": name, "model": name, "size": 9608350718, "details": {}} for name in names]}
+
+
 def _open_gate() -> threading.Event:
     gate = threading.Event()
     gate.set()
@@ -41,6 +46,7 @@ class FakeOllama:
     url: str = ""
     status: int = 200
     lines: Iterable[object] = field(default_factory=answer)
+    models: object = field(default_factory=lambda: installed(MODEL))
     then: Literal["end", "drop", "wait"] = "end"
     silent: bool = False
     delay_s: float = 0
@@ -66,10 +72,16 @@ def fake_ollama(fake: FakeOllama | None = None) -> Generator[FakeOllama]:
         def log_message(self, format: str, *args: object) -> None:
             pass
 
+        def do_GET(self) -> None:
+            fake.requests.append({"path": self.path})
+            self.reply([fake.models])
+
         def do_POST(self) -> None:
             body = self.rfile.read(int(self.headers["Content-Length"]))
-            lines = fake.lines
             fake.requests.append({"path": self.path, **json.loads(body)})
+            self.reply(fake.lines)
+
+        def reply(self, lines: Iterable[object]) -> None:
             self.close_connection = True
             if fake.silent:
                 return self.wait()

@@ -4,9 +4,18 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from smolreader import assist
-from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama, clean_tags, with_tags_of
+from smolreader.assist import (
+    AssistCall,
+    Assisted,
+    AssistFailed,
+    Ollama,
+    clean_tags,
+    find_model,
+    list_models,
+    with_tags_of,
+)
 from smolreader.model import Article, Assist, UrlKey
-from tests.ollama import answer, closed_port_url, stream
+from tests.ollama import answer, closed_port_url, installed, stream
 
 LONG_TEXT = "# Uv\n\n" + "Uv installs packages. " * 20_000 + "The last words."
 PROMPT_TOO_LONG = "the prompt is longer than the context length currently available to the model; shorten the prompt"
@@ -206,3 +215,53 @@ def test_a_new_summary_keeps_the_tags_that_are_there():
     new = Assist("New.", ("suggested",), "gemma4:e4b")
     assert with_tags_of(new, None) == with_tags_of(new, Assist("Old.", (), "gemma3:12b")) == new
     assert with_tags_of(new, Assist("Old.", ("mine",), "gemma3:12b")) == Assist("New.", ("mine",), "gemma4:e4b")
+
+
+def test_lists_the_models_with_safe_names(ollama):
+    ollama.models = installed("gemma4:e4b", "hf.co/a/b:Q4_K_M", "\x1b[31mred\x1b[0m:latest\ud800", "")
+    assert list_models(ollama.url + "/llm/") == ("gemma4:e4b", "hf.co/a/b:Q4_K_M", "red:latest")
+    assert ollama.requests == [{"path": "/llm/api/tags"}]
+
+
+def test_ollama_with_no_models(ollama):
+    ollama.models = installed()
+    assert list_models(ollama.url) == ()
+
+
+@pytest.mark.parametrize(
+    "status, body, detail",
+    [
+        (500, {"error": "out of\nmemory"}, "HTTP 500: out of memory"),
+        (200, b"<html>", "not a list of models: <html>"),
+        (200, {"models": None}, 'not a list of models: {"models": null}'),
+        (200, {"models": "x" * 2_000_000}, 'not a list of models: {"models": "xxx'),
+    ],
+)
+def test_a_reply_that_is_not_a_list_of_models(ollama, status, body, detail):
+    ollama.status, ollama.models = status, body
+    found = list_models(ollama.url)
+    assert isinstance(found, AssistFailed)
+    assert found.reason == "bad_reply" and found.detail.startswith(detail) and len(found.detail) <= 200
+
+
+def test_no_reply_with_the_models(ollama):
+    ollama.silent = True
+    for url in (closed_port_url(), "file:///etc/passwd", ollama.url):
+        started = time.monotonic()
+        found = list_models(url, timeout_s=0.1)
+        assert isinstance(found, AssistFailed) and found.reason == "unreachable"
+        assert time.monotonic() - started < 1
+
+
+@pytest.mark.parametrize(
+    ("model", "found"),
+    [
+        ("gemma4", "gemma4:latest"),
+        ("Gemma4:E4B", "gemma4:e4b"),
+        ("hf.co:443/a/b", "hf.co:443/a/b:latest"),
+        ("gemma", None),
+        ("gemma4:12b", None),
+    ],
+)
+def test_finds_a_model_as_ollama_does(model, found):
+    assert find_model(model, ("gemma4:e4b", "gemma4:latest", "hf.co:443/a/b:latest")) == found
