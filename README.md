@@ -2,7 +2,7 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader is not finished. You can read, highlight and save articles, and write notes. [spec/plan.md](spec/plan.md) shows what comes next.
+smolreader is not finished. You can read, highlight and save articles, write notes, and get summaries from a model on your computer. [spec/plan.md](spec/plan.md) shows what comes next.
 
 ## Follow sites
 
@@ -56,6 +56,7 @@ uv run smolreader
 | `v` | show a cursor. `j` `k` then move it by sentence. `v` again selects, and `w` `b` change the end by one word |
 | `h` | highlight the sentence, the selection or the text that you selected with the mouse. On a highlight, remove it |
 | `i` `n` | write a note on that text, write the note for the whole article |
+| `t` `T` | get a summary and tags from Ollama, edit the tags |
 | `s` | save the article in your vault |
 | `l` | put the article in Later, or take it out |
 | `a` | add a site |
@@ -87,9 +88,36 @@ The list shows the last 14 days. One site also shows older posts that are still 
 
 2. Run `smolreader save <url>`. It prints the path of the new file.
 
-Save the same article again to add your new highlights and notes. If you did not edit the file, smolreader writes it again. If you edited it, smolreader adds a dated section to the end and changes nothing else.
+Save the same article again to add your new highlights, notes, summary and tags. If you did not edit the file, smolreader writes it again. If you edited it, smolreader adds a dated section to the end and changes nothing else.
 
 To change the format of the file, copy [article.md.j2](src/smolreader/render/templates/article.md.j2) to `~/.config/smolreader/templates/` and edit the copy.
+
+## Get a summary and tags
+
+1. Install [Ollama](https://ollama.com) and get a model, for example with `ollama pull gemma4:e4b`.
+
+2. Put the model at the end of `~/.config/smolreader/config.toml`:
+
+	```toml
+	[ollama]
+	model = "gemma4:e4b"
+	url = "http://localhost:11434"   # optional
+	num_ctx = 32768                  # optional, the size of the context in tokens
+	```
+
+3. Press `t` in an article. The summary shows at the top, and the tags show at the end.
+
+You can read, highlight and save while the model works. `Esc` stops it. When you press `t` again, you get a new summary and your tags stay. To get new tags, remove all tags with `T` first. `T` also works without Ollama.
+
+The model gets the tags that are in your saved articles, and it must use them when they fit. When the article does not fit in the context, smolreader says `Too long for gemma4:e4b`. It never cuts the article. Use a larger `num_ctx`.
+
+You can also save an article with a summary:
+
+```sh
+uv run smolreader save <url> --summary
+```
+
+When Ollama fails, smolreader saves the article without a summary and says why.
 
 ## Development
 
