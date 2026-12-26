@@ -61,8 +61,8 @@ def closed_port_url() -> str:
 
 
 @contextmanager
-def fake_ollama() -> Generator[FakeOllama]:
-    fake = FakeOllama()
+def fake_ollama(fake: FakeOllama | None = None) -> Generator[FakeOllama]:
+    fake = fake or FakeOllama()
 
     class Handler(BaseHTTPRequestHandler):
         protocol_version = "HTTP/1.1"
