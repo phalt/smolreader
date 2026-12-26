@@ -252,6 +252,7 @@ Amends §5.7, §5.8, D16, D18.
 - After you edit the saved file, the next save puts a new summary and new tags in the dated section. The tags are in the text there, as `#sqlite`, because smolreader never changes the start of a file that you edited. Obsidian finds them the same way. A tag that you remove later stays in that file.
 - `smolreader save <url> --summary` gets a summary before it saves. When Ollama fails, it saves the article without one, says why, and exits with code 1.
 - The request says after the article, too, which language to use. With the rule only at the start, `gemma4:e4b` wrote about one long English article in French or Spanish, 5 times of 5.
+- The model must not guess if the author is a man or a woman. Without that rule, it wrote "he" about an author whose article does not say so. With the rule, it still did that in 1 of 6 tries.
 - Tried with Ollama 0.40.26 and `gemma4:e4b` on a cloud computer with 4 cores and no GPU: 35 s for an article of 370 words. Nobody has measured it on Paul's Mac.
 
 ## Open questions

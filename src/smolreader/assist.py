@@ -40,8 +40,9 @@ INSTRUCTIONS = f"""You summarise one article and suggest tags for it. The user g
 and the article.
 
 Answer with JSON that has two keys:
-- "summary": at most 3 sentences. Use only facts from the article. Write in the language that the article is written \
-in. The summary of an English article is in English.
+- "summary": at most 3 sentences of plain text, with no Markdown and no links. Use only facts from the article. Do \
+not guess if the author is a man or a woman: write "the author" or "they". Write in the language that the article is \
+written in. The summary of an English article is in English.
 - "tags": 1 to {MAX_TAGS} tags for the main subjects of the article. Fewer is better. Use a known tag, with the same \
 spelling, only when the article is mainly about it. Ignore the known tags that do not fit. If no known tag fits, make \
 a new tag. A new tag is lowercase, with "-" between words.
