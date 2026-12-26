@@ -34,7 +34,7 @@ Paul said go on 2026-12-25 and asked for parallel work. Each row is one thread a
 
 `pyproject.toml`, `uv.lock`, `cli.py` and `api.py` are shared. Add only your own lines, and merge `main` before you push. If `uv.lock` conflicts, take the version from `main` and run `uv lock`. A thread that needs a change in the files of another part asks that thread.
 
-Paul can use the app every day after R4: refresh, read, save. Use it for a week before R7, and let that week change the plan.
+Paul can use the app every day after R4: refresh, read, save. The plan was to use it for a week before R7. Paul chose to skip that wait (2026-12-26).
 
 ## R0. Repository
 
@@ -100,7 +100,10 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 
 - [ ] Files: `assist.py` (from smolscribe `summary/ollama.py`).
 - [x] Unit: a fake Ollama server that is off, has no model, stops halfway, fills the context or sends a reply that does not match the schema.
-- [ ] Open point: after you edit the saved file, a new summary or new tags do not go in it (D18). Decide if the dated section gets them.
+- [x] The open point of D18: after you edit the saved file, the dated section gets a new summary and new tags (D24).
+- [ ] Unit: `t`, `T` and `Esc` in each state: no Ollama, a request that runs, a summary that is there, tags that you edited.
+- [ ] Unit: a save after you edited the file adds the new summary and tags once, and changes no other byte. A record in `saves.jsonl` from before R7 still works.
+- [ ] Paul approves the screenshots.
 - [ ] Live: Paul reads 10 summaries beside their articles and finds no invented facts.
 - [ ] Perf: the reader still scrolls while a summary runs. Fails at 100 ms.
 

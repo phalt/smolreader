@@ -171,7 +171,7 @@ Amends §5.8, D9.
 - When the file is not where the last save put it, the next save makes a new file.
 - A rewrite keeps the first `saved` date, so a save with no change writes nothing.
 - When smolreader cannot know if a note is already in a file that you edited, it adds the note again. It never leaves one out.
-- After you edit the file, a new summary or new tags do not go in it. R7 decides that.
+- After you edit the file, a new summary or new tags do not go in it. D24 changes that.
 
 ## D20. How the screens work (Default, 2026-12-25)
 
@@ -236,6 +236,19 @@ Amends §5.5, §5.6, D19.
 | `h`, highlight 1 | 1 | 29 ms | 29 ms |
 | `h`, highlight 50 | 1 | 25 ms | 25 ms |
 | A letter in the note | 5 | 5 ms | 10 ms |
+
+## D24. How the summary and the tags work (Default, 2026-12-26)
+
+Amends §5.7, §5.8, D16, D18.
+
+- `t` and `T` work in an article, not in the list. The summary shows at the top of the article, and the footer of the list has no room.
+- `config.toml` gets an `[ollama]` table with `model`, `url` and `num_ctx`. The defaults are the ones of smolscribe. With no `model`, `t` says `No model in config.toml`.
+- `Esc` stops a request first, before it ends any other thing. When you leave the article, the request also stops.
+- A second `t` replaces the summary. It keeps the tags when there are any, because you can have edited them. To get new suggestions, remove all tags with `T` and press `t`.
+- `T` works with Ollama off, and before the first `t`.
+- "The tags that you already used" are the tags in your saved articles, the most used first. A suggestion that you did not save does not count.
+- After you edit the saved file, the next save puts a new summary and new tags in the dated section. The tags are in the text there, as `#sqlite`, because smolreader never changes the start of a file that you edited. Obsidian finds them the same way. A tag that you remove later stays in that file.
+- `smolreader save <url> --summary` gets a summary before it saves. When Ollama fails, it saves the article without one, says why, and exits with code 1.
 
 ## Open questions
 
