@@ -77,6 +77,10 @@ def test_a_new_width_keeps_the_line_that_you_read(open_article):
         await pilot.resize_terminal(60, 24)
         await pilot.pause()
         assert before.split()[:3] == rows(article)[0].split()[:3]
+        for width in (90, 60, 72, 60, 90, 60):
+            await pilot.resize_terminal(width, 24)
+            await pilot.pause()
+        assert before.split()[:3] == rows(article)[0].split()[:3]
         await pilot.resize_terminal(160, 200)
         await pilot.pause()
         assert article.scroll_offset.y == 0

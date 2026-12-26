@@ -7,7 +7,8 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smolreader import lists, paths, rank
+from smolreader import adding, lists, paths, rank
+from smolreader.adding import Found, NotFound
 from smolreader.config import THEMES, MascotConfig, Palette, load_themes
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
@@ -100,6 +101,17 @@ class Reader:
             for _ in pool.map(one, due):
                 pass
         return len(due)
+
+    def discover(self, address: str) -> Found | NotFound:
+        """Finds the feed of a site. `address` is what a person typed."""
+        return adding.discover(address, self.sites, self.now())
+
+    def add(self, found: Found, name: str, tag: str) -> Site:
+        """Raises SitesError, and then nothing changed."""
+        site = adding.write_site(found, name, tag, self.sites, self._config_dir)
+        adding.write_snapshot(found, site, self._snapshots, self.events.read())
+        self.sites = (*self.sites, site)  # Other threads look up a list by the IDs that are here, so only add to it.
+        return site
 
     def places(self) -> list[Place]:
         """The rows of the sidebar."""

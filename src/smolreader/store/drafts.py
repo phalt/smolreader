@@ -2,13 +2,13 @@
 
 import hashlib
 import json
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
 from smolreader.model import Article, Assist, Highlight, UrlKey
-from smolreader.store.files import read_json_lines, write_atomic
+from smolreader.store.files import write_atomic
 
 
 @dataclass(frozen=True)
@@ -65,7 +65,7 @@ class Drafts:
         return Draft(
             article=article,
             links=links,
-            highlights=tuple(_highlights(read_json_lines(folder / "highlights.jsonl"))),
+            highlights=tuple(filter(None, map(_highlight, _lines(folder / "highlights.jsonl")))),
             note=(_read(folder / "note.md") or b"").decode(errors="replace"),
             assist=_assist(_read_json(folder / "assist.json")),
             addresses=addresses,
@@ -77,8 +77,11 @@ class Drafts:
         self._write(article.key, "article.json", json.dumps(stored, ensure_ascii=False, indent=2))
 
     def save_highlights(self, key: UrlKey, highlights: Sequence[Highlight]) -> None:
-        lines = [json.dumps(asdict(highlight), ensure_ascii=False) + "\n" for highlight in highlights]
-        self._write(key, "highlights.jsonl", "".join(lines))
+        """A line that you broke when you edited the file stays in it, because it can have a note."""
+        path = self._root / draft_id(key) / "highlights.jsonl"
+        lines = [json.dumps(asdict(highlight), ensure_ascii=False) for highlight in highlights]
+        lines += [line for line in _lines(path) if _highlight(line) is None]
+        self._write(key, path.name, "".join(f"{line}\n" for line in lines))
 
     def save_note(self, key: UrlKey, note: str) -> None:
         self._write(key, "note.md", note)
@@ -103,12 +106,19 @@ def _read_json(path: Path) -> dict[str, Any]:
     return found if isinstance(found, dict) else {}
 
 
-def _highlights(lines: Iterable[dict[str, Any]]) -> Iterator[Highlight]:
-    for line in lines:
-        try:
-            yield Highlight(**line)
-        except TypeError:
-            continue
+def _lines(path: Path) -> list[str]:
+    return [line for line in (_read(path) or b"").decode(errors="replace").split("\n") if line.strip()]
+
+
+def _highlight(line: str) -> Highlight | None:
+    try:
+        found = Highlight(**json.loads(line))
+    except ValueError, TypeError:
+        return None
+    texts, numbers = (found.id, found.quote, found.note or ""), (found.block, found.start, found.end)
+    if not all(isinstance(text, str) for text in texts) or not all(type(number) is int for number in numbers):
+        return None
+    return found if 0 <= found.start < found.end else None
 
 
 def _assist(reply: dict[str, Any]) -> Assist | None:

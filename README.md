@@ -6,7 +6,15 @@ smolreader is not finished. You can read, highlight and save articles, and write
 
 ## Follow sites
 
-Write your sites in `~/.config/smolreader/sites.toml`. Each site needs the address of its RSS or Atom feed.
+Press `a` in the app, or run this command:
+
+```sh
+uv run smolreader add paulwrites.software
+```
+
+Give the address of the site or of its RSS or Atom feed. smolreader shows the name, the tag and the first 5 titles before it adds the site. In the app, you can change the name and the tag first. If the page names more than one feed, `Tab` shows the next one. If smolreader says `No feed found`, look for the feed address on the site and give that.
+
+smolreader adds the site to the end of `~/.config/smolreader/sites.toml`. You can also edit that file. There you change the order, or remove a site.
 
 ```toml
 [[site]]
@@ -50,6 +58,7 @@ uv run smolreader
 | `i` `n` | write a note on that text, write the note for the whole article |
 | `s` | save the article in your vault |
 | `l` | put the article in Later, or take it out |
+| `a` | add a site |
 | `x` | hide the article |
 | `d` `o` | open the discussion or the page in your browser |
 | `e` | open the saved file in `$VISUAL` or `$EDITOR` |

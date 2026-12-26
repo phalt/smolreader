@@ -86,14 +86,15 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [x] Unit: an inline note in a paragraph, a list, a table and a quote does not break the block in the saved file.
 - [x] Live: highlight and note an article, quit, open it again, save. The links and callouts work in Obsidian 1.15.1 on Linux, for a note in a paragraph, a list, a quote, a table and a code block.
 - [ ] Paul approves the screenshots.
-- [x] Perf: key delay with 50 highlights in a 10,000 word article. Fails at 100 ms. The slowest key is `h`: 57 ms (D22).
+- [x] Perf: key delay with 50 highlights in a 10,000 word article. Fails at 100 ms. The slowest key with a highlight is `h`: 29 ms (D22).
 
 ## R6. Add sites
 
-- [ ] `a` and `smolreader add <url>` find a feed from a home page or a feed address, and show 5 titles first.
-- [ ] Unit: a page that names two feeds, a feed with no entries, a page with no feed, an address that is not a site.
+- [x] `a` and `smolreader add <url>` find a feed from a home page or a feed address, and show 5 titles first.
+- [x] Unit: a page that names two feeds, a feed with no entries, a page with no feed, an address that is not a site.
+- [x] Paul approves the screenshots (2026-12-26, PR 12).
 - [ ] Live: Paul adds his four sites and one new blog.
-- [ ] Perf: none. It is one request.
+- [x] Perf: none. It is one request.
 
 ## R7. Summary and tags
 

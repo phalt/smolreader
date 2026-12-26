@@ -4,6 +4,7 @@ from typing import Annotated
 import typer
 
 from smolreader import __version__, labels, lists
+from smolreader.adding import NotFound
 from smolreader.api import ConfigError, Reader, SitesError
 from smolreader.model import NoArticle, Story
 from smolreader.rank import posted_at
@@ -67,6 +68,24 @@ def list_stories(
     width = max((len(tags) for tags, _, _ in rows), default=0)
     for tags, age, title in rows:
         typer.echo(f"{tags:{width}}  {age:>4}  {title}")
+
+
+@app.command()
+def add(url: Annotated[str, typer.Argument(help="The address of the site or its feed.", show_default=False)]) -> None:
+    """Follow a site."""
+    try:
+        reader = Reader()
+        found = reader.discover(url)
+        if isinstance(found, NotFound):
+            raise _fail(found.message)
+        typer.echo(f"Name  {found.site.name}\nTag   {found.site.tag}\nFeed  {found.site.url}\n")
+        typer.echo("\n".join(found.titles or ["No articles"]))
+        if found.others:
+            typer.echo("\n" + "\n".join(["Other feeds", *found.others]))
+        if typer.confirm("\nAdd?", default=True):
+            typer.echo(f"Added: {reader.add(found, found.site.name, found.site.tag).name}")
+    except (SitesError, OSError) as error:
+        raise _fail(str(error)) from error
 
 
 @app.command()

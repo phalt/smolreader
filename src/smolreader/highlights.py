@@ -2,15 +2,22 @@
 
 import re
 import secrets
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, replace
+
+from rich.cells import split_graphemes
 
 from smolreader.model import Highlight
 from smolreader.prose import Prose
 
-# A sentence ends at a mark with a space after it, if the next letter is not small: "e.g. this" goes on.
-_SENTENCE = re.compile(r"\S.*?(?:[.!?…]+[\"'”’)\]]*(?=\s+[^\sa-z])|[。！？]+[」』）]*|$)")
-_WORD = re.compile(r"\S+")
+# A sentence ends at a mark with a space after it, if the next letter is not small: "etc. this" goes on. The mark can
+# have quotes, brackets and footnote numbers after it.
+_END = re.compile(r"[.!?…]+[\"'”’)\]]*(?:\[\^[^\]\s]+\])*(?=\s+[^\sa-z])|[。！？]+[」』）]*")
+# "Dr. Smith", "J. K. Rowling", "the U.S. Army", "e.g. SQLite".
+_SHORT = re.compile(r"(?<!\w)(?:(?:[^\W\d_]\.)*[^\W\d_]|Dr|Mr|Mrs|Ms|Prof|St|Jr|Sr|vs|cf)\.$")
+_SHORT_BEFORE_NUMBER = re.compile(r"(?<!\w)(?:Figs?|Nos?|Eq|Sec|Ch|Vol|pp?)\.$", re.IGNORECASE)
+# Japanese and Chinese have no spaces, so each letter is a word.
+_WORD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]|[^\s\u3040-\u30ff\u3400-\u9fff]+")
 
 
 @dataclass(frozen=True, order=True)
@@ -29,6 +36,27 @@ def trimmed(block: int, text: str, start: int, end: int) -> Range | None:
     return Range(block, start, end) if start < end else None
 
 
+def whole_letters(text: str, start: int, end: int) -> tuple[int, int]:
+    """The mouse can point into a letter that has more than one character, such as an emoji."""
+    if text.isascii():
+        return start, end
+    letters, _ = split_graphemes(text)
+    return (
+        next((first for first, last, _ in letters if first < start < last), start),
+        next((last for first, last, _ in letters if first < end < last), end),
+    )
+
+
+def _sentences(text: str, start: int, end: int) -> Iterator[tuple[int, int]]:
+    for mark in _END.finditer(text, start, end):
+        before = text[start : mark.end()]
+        if _SHORT.search(before) or (_SHORT_BEFORE_NUMBER.search(before) and text[mark.end() :].lstrip()[0].isdigit()):
+            continue
+        yield start, mark.end()
+        start = mark.end()
+    yield start, end
+
+
 def stops(prose: Prose) -> list[Range]:
     """Where the cursor stops: at each sentence, each row of a table, and once in a code block."""
     if not prose.number or not prose.text.strip():
@@ -37,7 +65,7 @@ def stops(prose: Prose) -> list[Range]:
     if prose.kind == "code":
         rows = [(0, len(prose.text))]
     elif prose.kind != "table":
-        rows = [match.span() for start, end in rows for match in _SENTENCE.finditer(prose.text, start, end)]
+        rows = [sentence for start, end in rows for sentence in _sentences(prose.text, start, end)]
     return [found for start, end in rows if (found := trimmed(prose.number, prose.text, start, end))]
 
 

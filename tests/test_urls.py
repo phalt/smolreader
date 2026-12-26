@@ -1,6 +1,6 @@
 import pytest
 
-from smolreader.urls import is_web_url, url_key
+from smolreader.urls import is_web_url, url_key, web_address
 
 
 @pytest.mark.parametrize(
@@ -63,3 +63,26 @@ def test_web_addresses(url):
 )
 def test_other_addresses(url):
     assert not is_web_url(url)
+
+
+@pytest.mark.parametrize(
+    ("typed", "address"),
+    [
+        ("example.com", "https://example.com"),
+        (" example.com/feed?a=b \n", "https://example.com/feed?a=b"),
+        ("localhost:8080/feed", "https://localhost:8080/feed"),
+        ("http://example.com", "http://example.com"),
+        ("https://example.com/a", "https://example.com/a"),
+    ],
+)
+def test_what_a_person_typed_is_an_address(typed, address):
+    assert web_address(typed) == address
+
+
+@pytest.mark.parametrize(
+    "typed",
+    ["", "  ", "hacker news", "a\tb.example", "https://a.example/\x1b[31m", "file:///etc/passwd", "ftp://a.example"]
+    + ["feed://a.example/rss", "javascript:alert(1)", "mailto:jo@a.example", "jo@a.example", "https://", "/feed"],
+)
+def test_what_a_person_typed_is_not_an_address(typed):
+    assert web_address(typed) is None

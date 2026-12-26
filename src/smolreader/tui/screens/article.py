@@ -2,9 +2,7 @@ import threading
 from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
-from urllib.parse import urlsplit
 
-from rich.cells import cell_len, set_cell_size
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -18,7 +16,7 @@ from smolreader.highlights import Range, around, touched, with_note, with_parts,
 from smolreader.lists import Entry
 from smolreader.model import Highlight, NoArticle
 from smolreader.store.drafts import Draft
-from smolreader.tui.page import Page, page_of
+from smolreader.tui.page import Page, page_of, title_line
 from smolreader.tui.screens.base import ArticleKeys
 from smolreader.tui.screens.confirm import ConfirmScreen
 from smolreader.tui.theme import colors
@@ -26,7 +24,6 @@ from smolreader.tui.widgets.notes import NotesPanel
 from smolreader.tui.widgets.reading import Cursor, ReadingView
 from smolreader.tui.widgets.smol import FRAME_S, Mood, bar_face
 
-WORDS_PER_MINUTE = 230
 CHEER_S = 3
 KEEP_AFTER_S = 0.3
 WIDE = 100
@@ -36,6 +33,7 @@ KEYS = {
     "cursor": "j k: sentence  {h}  i: inline note  v: select  Esc: done",
     "selecting": "w b: word  {h}  i: inline note  Esc: cancel",
     "mouse": "{h}  i: inline note  Esc: cancel",
+    "elsewhere": "Esc: cancel",
     "beside": "Esc: close note  Tab: write  v: highlight  s: save",
     "writing": "Esc: done  Tab: article",
 }
@@ -141,6 +139,8 @@ class ArticleScreen(ArticleKeys):
         mode = self.view.mode
         if self.notes.writing:
             mode = "writing" if self.notes.focused else "beside" if mode == "reading" else mode
+        if mode == "reading" and self.selections:
+            mode = "elsewhere"
         h = "h: remove" if self._chosen() else "h: highlight"
         self.query_one("#keys", Static).update(Text(KEYS[mode].format(h=h), colors.muted, no_wrap=True))
 
@@ -148,6 +148,13 @@ class ArticleScreen(ArticleKeys):
         self._draw_keys()
 
     def on_descendant_focus(self) -> None:
+        self._draw_keys()
+
+    def on_mouse_move(self) -> None:
+        self.view.pointer_moved()
+
+    def on_text_selected(self) -> None:
+        self.view.dragging = False
         self._draw_keys()
 
     def _store(self, draft: Draft, write: Callable[[], None]) -> None:
@@ -174,12 +181,13 @@ class ArticleScreen(ArticleKeys):
         if self.page:
             draft = replace(self.page.draft, highlights=highlights)
             self._store(draft, lambda: self.reader.drafts.save_highlights(draft.article.key, highlights))
+            if self.notes.writing and self.writing_on and self.writing_on not in {h.id for h in highlights}:
+                self._close_note()
 
     def action_highlight(self) -> None:
         if not self.page:
             return
-        if self.notes.writing and self.writing_on:
-            self._close_note()  # The highlight of that note can go now.
+        self._keep_note()
         chosen = self._chosen()
         if any(highlight.note for highlight in chosen):
             self.app.push_screen(
@@ -224,9 +232,11 @@ class ArticleScreen(ArticleKeys):
         last = parts[-1]
         if not (self.view.mode == "cursor" and touched(self.page.draft.highlights, last)):
             self._mark(parts)
-        [highlight, *_] = touched(self.page.draft.highlights, last)
+        found = touched(self.page.draft.highlights, last)
+        highlight = next((highlight for highlight in found if highlight.note), found[0])
         self._end_selection()
         self._write_note(highlight.id, f"Note: {' '.join(highlight.quote.split())}", highlight.note or "")
+        self.call_after_refresh(self.view.reveal, last)
 
     def action_note(self) -> None:
         self._keep_note()
@@ -266,17 +276,8 @@ class ArticleScreen(ArticleKeys):
         self._show_page()
 
     def _draw_title(self) -> None:
-        title, rest = self._entry.title, urlsplit(self._entry.url).hostname or ""
-        if self.page:
-            article = self.page.draft.article
-            title, rest = article.title, urlsplit(article.url).hostname or ""
-            rest += f", {max(1, round(article.words / WORDS_PER_MINUTE))} min"
-        room = self.size.width - 2 - 3 - cell_len(rest)
-        if cell_len(title) > room:
-            title = set_cell_size(title, max(0, room - 1)).rstrip() + "…"
-        text = Text(title, f"bold {colors.muted}", no_wrap=True)
-        text.append(f"   {rest}", f"not bold {colors.dim}")
-        self.query_one("#title", Static).update(text)
+        article = self.page.draft.article if self.page else None
+        self.query_one("#title", Static).update(title_line(self._entry, article, self.size.width - 2))
 
     def _advance(self) -> None:
         face = bar_face(self.mood, self.tick)
@@ -292,8 +293,9 @@ class ArticleScreen(ArticleKeys):
         """Ends the innermost thing."""
         if self.notes.focused:
             self._close_note()
-        elif self.view.text_selection:
+        elif self.selections:
             self.clear_selection()
+            self._draw_keys()
         elif self.view.cursor:
             self.view.place(Cursor(self.view.cursor.at) if self.view.cursor.selecting else None)
         elif self.notes.writing:

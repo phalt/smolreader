@@ -197,26 +197,45 @@ Amends §5.6, §6, D5, D7, D15.
 
 `uv run python -m tests.e2e.key_delay` measures them again. Nobody has measured them on Paul's Mac.
 
+## D21. How you add a site (Default, 2026-12-26)
+
+Amends §5.1, §6, D1, D16, D20.
+
+- `a` in the app and `smolreader add <url>` accept a home page or a feed address. An address with no `https://` gets one.
+- The home pages of all four of Paul's sites name their feeds (checked 2026-12-26). So the app has no table of home pages, and `discover` needs only the page.
+- A page can name more than one feed. The Bubbles home page names more than 10. The app gets the first one that works. `Tab` gets the next one, and the app asks for each feed only when you look at it. It shows at most 10 feeds of one page. A feed that does not work leaves the count.
+- When you already have the main feed of a page, the app says `Already added`. To add another feed of that page, give its address.
+- The app proposes the name and the tag from the title of the feed. You can change both before you add the site. The ID comes from the name.
+- A feed with no articles is a good feed. You can add it.
+- The new site goes at the end of `sites.toml`. The app adds text and changes no other byte, so your comments and your order stay. When the file has an error, the app shows the error and does not write.
+- The articles that you see before you add the site are its first list. The app does not ask the site again for 10 minutes.
+- A page that has a feed but does not name it gives `No feed found`, as D11 says. danluu.com is an example. Give the feed address there.
+- At 80 columns the footer of the articles has room for `a: add`, not for `a: add site`. The footer of the sidebar has the full text.
+
 ## D22. How highlights and notes work (Default, 2026-12-26)
 
 Amends §5.5, §5.6, D19.
 
 - `Esc` ends one thing at a time: the mouse selection, the selection with keys, the cursor, the note box, and then the article.
 - `h` with no cursor and no selection shows the cursor, as `i` does (D19).
-- The cursor stops at each sentence, at each row of a table, and once in a code block. It does not stop at the summary, the tags or your notes.
-- When you scroll away from the cursor, it moves to the first sentence in view. A key never acts on text that you cannot see.
+- The cursor stops at each sentence. The app knows `Dr.`, `U.S.`, `Fig. 3` and footnote numbers. A sentence that starts with a small letter, such as `npm is slow.`, stays with the one before it. The cursor also stops at each row of a table, and once in a code block. It does not stop at the summary, the tags or your notes.
+- When you scroll away from the cursor, it moves to the first sentence in view. A key never acts on text that you cannot see: a mouse selection that leaves the view ends.
+- Three things scroll the text except `j` and `k`, and only when the text would not be in view: `w` and `b` show the end of the selection, the note box shows the text of an inline note, and a smaller view shows the cursor.
+- A mouse selection that goes out of the article ends at the row of the mouse. A double click selects nothing.
 - Two highlights never overlap. A selection that touches a highlight becomes one highlight with it, and keeps the note. A selection inside a highlight is the highlight, so `h` removes it.
 - With the note box open, `Tab` goes to the article and back. You can scroll and highlight while the box stays open.
 - The box shows the start of the text that an inline note is on.
+- A line that you broke by hand in `highlights.jsonl` does not show. The app keeps it in the file, at the end.
 - A note goes to the disk 0.3 seconds after you type, and when you leave the box, save or quit.
 - The first highlight opens the panel at the side, so the lines of the article get shorter at 80 columns. The line at the top stays at the top.
 
 | Key delay in a cloud session, 10,032 words | Keys | Median | Worst |
 | --- | --- | --- | --- |
-| `j` with the cursor | 20 | 11 ms | 12 ms |
-| `j` with the cursor and 49 highlights | 20 | 11 ms | 46 ms |
-| `h`, highlight 50 | 1 | 57 ms | 57 ms |
-| A letter in the note | 5 | 5 ms | 6 ms |
+| `j` with the cursor | 20 | 10 ms | 12 ms |
+| `j` with the cursor and 49 highlights | 20 | 10 ms | 18 ms |
+| `h`, highlight 1 | 1 | 29 ms | 29 ms |
+| `h`, highlight 50 | 1 | 25 ms | 25 ms |
+| A letter in the note | 5 | 5 ms | 10 ms |
 
 ## Open questions
 

@@ -65,6 +65,7 @@ layers = [
     "smolreader.cli",
     "smolreader.tui",
     "smolreader.api",
+    "smolreader.adding",
     "smolreader.lists",
     "smolreader.writer | smolreader.extract",
     "smolreader.render",
