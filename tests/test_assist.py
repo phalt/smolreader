@@ -46,7 +46,8 @@ def test_sends_the_whole_article_and_stops_silent_cuts(ollama):
     assert schema["required"] == ["summary", "tags"] and schema["properties"]["tags"]["maxItems"] == 4
     assert (system["role"], user["role"]) == ("system", "user")
     assert '"summary"' in system["content"] and '"tags"' in system["content"]
-    assert "Uv is fast" in user["content"] and user["content"].endswith(LONG_TEXT)
+    assert "Uv is fast" in user["content"] and LONG_TEXT in user["content"]
+    assert "language of the article" in user["content"].split(LONG_TEXT)[1]
     assert "tag0, tag1," in user["content"] and "tag199" in user["content"] and "tag200" not in user["content"]
 
 
