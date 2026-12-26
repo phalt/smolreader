@@ -86,6 +86,9 @@ class Drafts:
     def save_note(self, key: UrlKey, note: str) -> None:
         self._write(key, "note.md", note)
 
+    def save_assist(self, key: UrlKey, assist: Assist) -> None:
+        self._write(key, "assist.json", json.dumps(asdict(assist), ensure_ascii=False, indent=2))
+
     def _write(self, key: UrlKey, name: str, text: str) -> None:
         write_atomic(self._root / draft_id(key) / name, text.encode())
 
@@ -122,7 +125,7 @@ def _highlight(line: str) -> Highlight | None:
 
 
 def _assist(reply: dict[str, Any]) -> Assist | None:
-    try:
-        return Assist(reply["summary"], tuple(reply["tags"]), reply["model"])
-    except KeyError, TypeError:
-        return None
+    match reply:
+        case {"summary": str(summary), "tags": [*tags], "model": str(model)} if all(isinstance(t, str) for t in tags):
+            return Assist(summary, tuple(tags), model)
+    return None
