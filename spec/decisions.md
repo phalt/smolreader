@@ -290,6 +290,27 @@ The app removes old drafts when it starts.
 - A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22). A file that is not from smolreader also keeps it, but `.DS_Store` and a temporary file that a crash left do not.
 - 1,000 old drafts, 500 of them to delete: 0.34 s on the first start and 0.02 s on the next, in a cloud session.
 
+## D26. How the settings, the doctor and the fast start work (Default, 2026-12-26)
+
+Amends §4, §6, §7, D24.
+
+- `c` opens the settings from the list. An article has no key for them.
+- A theme and a new look of Smol show while you move in the list, before you choose. `Esc` brings back what you had.
+- `Ctrl+S` saves and stays on the screen. `Esc` then goes back with no question.
+- The app writes only the values that you changed, and only when the whole new file is correct. The rest of `config.toml` does not change, also what you edited while the settings were open. A vault in your home folder gets a `~`. There is no backup file.
+- The list of models comes from Ollama. When your model is not there, the list still shows it. When Ollama does not reply, you see why and you can type a name.
+- The address of Ollama and the size of the context are not on the screen. They are in `config.toml`.
+- An empty line removes the vault and the model, and gives the default folder. A vault that is not a folder is refused.
+- `smolreader doctor` asks the sites as `r` does, so the 10-minute rule holds. It asks the system if it can write in the vault, but it never writes there. `-` is something that you did not set up. Only `✗` gives exit code 1.
+- `httpx`, `jinja2`, `feedparser`, `markdown-it-py` and `tomlkit` load when the app first needs them. With no arguments, `smolreader` starts without Typer, because Typer loads `pydantic`, and the two take 0.14 s. `sites.toml` is read with `tomllib`, which is a part of Python.
+
+| From the start of the process to the list | Runs | Before | After |
+| --- | --- | --- | --- |
+| 4 sites, 120 articles | 11 | 0.64 s (0.62 to 0.68) | 0.43 s (0.42 to 0.45) |
+| 20 sites, 520 articles | 9 | 0.71 s (0.67 to 0.75) | 0.49 s (0.48 to 0.52) |
+
+Median and range in a cloud session with 4 cores, with all sites due for a refresh. The runs before and after alternate. An empty Textual app takes 0.25 s of this. The first article after a start opens 0.03 s later than before. During the first refresh, the slowest key takes 50 ms. Nobody has measured the start on Paul's Mac.
+
 ## Open questions
 
 None.

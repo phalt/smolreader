@@ -18,6 +18,12 @@ from tests.tui.svg import glyphs_to_shapes
 SIZES = [(80, 24), (100, 30), (160, 45)]
 
 OPEN = ("down", "enter")
+CONFIG = """\
+vault = "~/Documents/Obsidian Vaults/My Vault"
+folder = "Reading/Articles from the web"
+[mascot]
+animate = false
+"""
 
 SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "list": ([], False),
@@ -47,6 +53,13 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "add-found": (["a", *"quiet.example", "enter"], False),
     "add-next-feed": (["a", *"quiet.example", "enter", "tab"], False),
     "add-done": (["a", *"quiet.example", "enter", "enter"], False),
+    "settings": (["c"], False),
+    "settings-theme": (["c", *["down"] * 2, "enter", *["down"] * 5], False),
+    "settings-model": (["c", *["down"] * 3, "enter"], False),
+    "settings-item": (["c", *["down"] * 7, "enter", *["down"] * 9], False),
+    "settings-vault": (["c", "enter"], False),
+    "settings-vault-refused": (["c", "enter", "x", "enter"], False),
+    "settings-discard": (["c", *["down"] * 8, "enter", "escape"], False),
 }
 """The keys from the start of the app, and whether the article has notes and a summary."""
 
@@ -73,7 +86,7 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
     with tempfile.TemporaryDirectory() as home, fake_ollama(replace(reply)) as ollama:
         config, data = Path(home) / "config", Path(home) / "data"
         write_home(config, data)
-        (config / "config.toml").write_text("[mascot]\nanimate = false\n")
+        (config / "config.toml").write_text(CONFIG)
         use_ollama(config, ollama.url)
         if notes:
             add_notes(data)
@@ -94,7 +107,8 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
 
 async def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    await asyncio.gather(*(shoot(name, size, out) for name in SCREENS for size in SIZES))
+    for name in SCREENS:  # All apps in a process share one theme and one Smol.
+        await asyncio.gather(*(shoot(name, size, out) for size in SIZES))
 
 
 if __name__ == "__main__":

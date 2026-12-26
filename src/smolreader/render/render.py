@@ -7,8 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from functools import cache
 from pathlib import Path
-
-from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, StrictUndefined
+from typing import TYPE_CHECKING
 
 from smolreader.blocks import to_blocks
 from smolreader.config.file import ConfigError
@@ -16,6 +15,9 @@ from smolreader.highlights import in_order
 from smolreader.model import Assist, Highlight
 from smolreader.render.article import block_id, one_line, quoted, with_highlights
 from smolreader.store.drafts import Draft, Link
+
+if TYPE_CHECKING:
+    from jinja2 import Environment
 
 _ISO_DATE = re.compile(r"\d{4}-\d\d-\d\d")
 
@@ -78,6 +80,8 @@ def _render(template_dir: Path | None, template: str, **context: object) -> str:
 
 @cache
 def _environment(template_dir: Path | None) -> Environment:
+    from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, StrictUndefined
+
     built_in = PackageLoader("smolreader.render")
     environment = Environment(
         loader=built_in if template_dir is None else ChoiceLoader([FileSystemLoader(template_dir), built_in]),

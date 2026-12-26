@@ -11,7 +11,7 @@ from pathlib import Path
 from smolreader import adding, lists, pages, paths, rank
 from smolreader.adding import Found, NotFound
 from smolreader.assist import AssistCall, Ollama
-from smolreader.config import THEMES, MascotConfig, Palette, load_themes
+from smolreader.config import THEMES, FormatError, MascotConfig, Palette, load_themes
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract_feed
@@ -68,12 +68,25 @@ class Reader:
         self._saves = Saves(data_dir)
         self._config_dir = config_dir
 
+    def config(self) -> Config:
+        """Raises ConfigError."""
+        return load(self._config_dir)
+
+    def write_config(self, before: Config, after: Config) -> None:
+        """Raises ConfigError, and then nothing changed."""
+        from smolreader.config.edit import write_config
+
+        write_config(self._config_dir, before, after)
+
+    def themes(self) -> tuple[dict[str, Palette], dict[str, FormatError]]:
+        return load_themes(self._config_dir / "themes")
+
     def appearance(self) -> Appearance:
         try:
-            config, error = load(self._config_dir), None
+            config, error = self.config(), None
         except ConfigError as found:
             config, error = Config(), str(found)
-        themes, errors = load_themes(self._config_dir / "themes")
+        themes, errors = self.themes()
         if config.theme not in themes:
             error = str(errors.get(config.theme, f"No theme {config.theme}"))
             return Appearance(Config().theme, THEMES, config.mascot, error)
@@ -257,7 +270,7 @@ class Reader:
         draft = self.drafts.load(key)
         if draft is None:
             raise LookupError(f"no draft for {key}")
-        config = load(self._config_dir)
+        config = self.config()
         if config.vault is None:
             raise ConfigError(f"No vault in {config_path(self._config_dir)}")
         writer = Writer(self._saves, config.vault, config.folder, self._config_dir / "templates")
@@ -267,7 +280,7 @@ class Reader:
 
     def ollama(self) -> Ollama:
         """Raises ConfigError when there is no model."""
-        ollama = load(self._config_dir).ollama
+        ollama = self.config().ollama
         if ollama is None:
             raise ConfigError(f"No model in {config_path(self._config_dir)}")
         return ollama

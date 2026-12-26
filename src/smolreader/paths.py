@@ -7,3 +7,8 @@ def config_dir() -> Path:
 
 def data_dir() -> Path:
     return Path.home() / ".local" / "share" / "smolreader"
+
+
+def with_tilde(path: Path) -> str:
+    home = Path.home()
+    return str(Path("~") / path.relative_to(home)) if path.is_relative_to(home) else str(path)
