@@ -97,7 +97,7 @@ class Drafts:
         self._write(key, "assist.json", json.dumps(asdict(assist), ensure_ascii=False, indent=2))
 
     def mark_opened(self, key: UrlKey, now: datetime) -> None:
-        with suppress(OSError):  # You can still read it.
+        with suppress(OSError):
             os.utime(self._root / draft_id(key) / "article.json", (now.timestamp(), now.timestamp()))
 
     def remove_old(self, last: datetime, keep: Callable[[Draft], bool]) -> None:
@@ -111,8 +111,9 @@ class Drafts:
             if any(path.stat().st_mtime > last.timestamp() for path in files.values()) or _has_yours(folder, files):
                 continue
             draft = self._load(folder)
-            if draft is None and "article.json" in files:
-                continue  # You broke it, and you can repair it.
+            is_broken = draft is None and "article.json" in files
+            if is_broken:
+                continue
             if draft and keep(draft):
                 continue
             for name in sorted(files, key=lambda name: name == "article.json"):

@@ -67,7 +67,7 @@ def test_the_page_as_it_is_now(reader: Reader, web: Web):
     web.articles["/0"] = "\n\n".join(NEW)
     new = again(reader, draft)
     assert (new.key, new.title, new.markdown.split("\n")[0]) == (draft.article.key, STORIES[0][0], NEW[0])
-    assert draft_of(reader, web) == draft  # Nothing is stored.
+    assert draft_of(reader, web) == draft
 
 
 def test_a_page_that_does_not_name_itself_keeps_its_title(reader: Reader, web: Web):
@@ -84,7 +84,7 @@ def test_a_page_with_no_article_gives_the_reason_and_not_the_feed_text(reader: R
     late = Reader(reader.sites_path.parent, reader.sites_path.parents[1] / "again")
     late.refresh()
     web.articles["/0"] = "Members only."
-    assert isinstance(late.read(f"{web.url}/0"), Article)  # From the feed.
+    assert isinstance(late.read(f"{web.url}/0"), Article)
     assert late.get_again(draft.article, threading.Event()) == NoArticle("too_little_text")
     web.broken.add("/0")
     assert late.get_again(draft.article, threading.Event()) == NoArticle("blocked")

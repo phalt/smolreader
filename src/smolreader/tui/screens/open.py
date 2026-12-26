@@ -20,8 +20,6 @@ class NewText:
 
 
 class Refetch:
-    """The app gets the page again."""
-
     def __init__(self) -> None:
         self.stopped = threading.Event()
 

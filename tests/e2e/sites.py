@@ -60,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
         web.asked.append(self.path)
         if self.path in web.slow:
             time.sleep(30)
-            return  # The app is gone.
+            return
         site_id = self.path.removeprefix("/feed/")
         if site_id in web.broken:
             self.send_error(503)

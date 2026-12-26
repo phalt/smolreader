@@ -137,8 +137,8 @@ def test_a_highlight_goes_with_its_quote_and_keeps_its_id_and_note():
 @pytest.mark.parametrize(
     ("old", "new"),
     [
-        (4, 5),  # The nearest block.
-        (3, 1),  # Two are as near, so the first one.
+        pytest.param(4, 5, id="nearest"),
+        pytest.param(3, 1, id="first-of-two-as-near"),
     ],
 )
 def test_a_quote_that_is_there_more_than_once(old: int, new: int):

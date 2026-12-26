@@ -274,19 +274,21 @@ Amends §4, §5.4, D8, D16, D22.
 - `R` works in an article, not in the list. `?` shows it. The footer of the article has no room for it at 80 columns.
 - The old text stays until the new text is ready. You can read, highlight and write notes while the app gets the page. `Esc` stops the request, in the same place as a summary (D24). Only one of `t` and `R` runs at a time.
 - When the page gives no article, the app says why and keeps the old text. It does not use the feed text here, because that is often only a part of the article.
-- The app keeps the old text and shows `R: replace` when the new text has less than half of the words, or another title. Some sites answer with a bot check, a paywall or their home page, and with HTTP 200. A second `R` replaces the text, and `Esc` keeps the old one.
-- The quote of a highlight says where it is. The stored position is only the place to look first. When the quote is not there, the app looks in the plain text of all blocks and takes the place nearest to the old block. Two highlights never get the same place. The highlight keeps its ID and its note.
+- The app keeps the old text and shows `R: replace` when the new text has less than half of the words, or another title. Some sites answer with a bot check, a paywall or their home page, and with HTTP 200. A second `R` replaces the text, and `Esc` keeps the old one. When you write or select at that moment, the app also says `New text`.
+- The quote of a highlight says where it is. The stored position is only the place to look first. When the quote is not there, the app looks in the plain text of all blocks and takes the place nearest to the old block. Two highlights never get the same place. The highlight keeps its ID and its note. When a block that moved has the quote more than one time, the highlight goes to the first.
 - The app does this each time that it opens or saves a draft. So `R` replaces one file, and a crash breaks nothing.
 - A quote that is not in the text gets block 0, the number for text that is not in the article. The panel lists it under `Not found`, with its note. The saved file lists it with no link. A later `R` looks for it again. No key removes it.
 - The summary and the tags stay. `t` makes a new summary.
 - The vault changes only when you press `s`. D9 applies: a file that you edited keeps its old article.
 - On a page that the app could not read, `R` tries again.
+- Tried with the oss-security article of 24 December: the menu went, and three highlights moved with their quotes.
 
 The app removes old drafts when it starts.
 
 - The app deletes a draft 30 days after you last opened or changed it.
 - These keep a draft: a highlight, a note, a summary, a tag, a save to the vault, and Later. A summary and tags count because you asked for them, and because the app cannot tell a tag that you typed from a tag of the model. A saved article counts because the Saved list opens its draft.
-- A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22). A file that is not from smolreader also keeps it.
+- A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22). A file that is not from smolreader also keeps it, but `.DS_Store` and a temporary file that a crash left do not.
+- 1,000 old drafts, 500 of them to delete: 0.34 s on the first start and 0.02 s on the next, in a cloud session.
 
 ## Open questions
 

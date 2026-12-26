@@ -293,7 +293,7 @@ def test_get_the_page_again_and_save(home: Path, web: Web, size: tuple[int, int]
 
         assert "An update" not in note.read_text()
         term.press("s")
-        end = time.monotonic() + 5  # The message of the first save can still show.
+        end = time.monotonic() + 5
         while "An update" not in note.read_text() and time.monotonic() < end:
             term.settle(0.1, 0.1)
         text = note.read_text()
