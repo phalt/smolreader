@@ -1,3 +1,4 @@
-from importlib.metadata import version
+def version() -> str:
+    from importlib import metadata
 
-__version__ = version("smolreader")
+    return metadata.version("smolreader")

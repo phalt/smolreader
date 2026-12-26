@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-smolreader = "smolreader.cli:app"
+smolreader = "smolreader.__main__:main"
 
 [dependency-groups]
 dev = [

@@ -8,12 +8,15 @@ import html
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import urljoin
 
-from smolreader.blocks import Kind, Token, with_tokens
+from smolreader.blocks import Kind, with_tokens
 from smolreader.text import clean_text
 from smolreader.urls import is_web_url
+
+if TYPE_CHECKING:
+    from smolreader.blocks import Token
 
 Look = Literal["bold", "italic", "strike", "code", "image", "link"]
 

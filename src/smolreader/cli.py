@@ -5,7 +5,7 @@ from typing import Annotated
 import typer
 from rich.cells import cell_len, set_cell_size
 
-from smolreader import __version__, doctor, labels, lists, paths
+from smolreader import doctor, labels, lists, paths, version
 from smolreader.adding import NotFound
 from smolreader.api import ConfigError, Reader, SitesError
 from smolreader.assist import AssistFailed, with_tags_of
@@ -20,7 +20,7 @@ app = typer.Typer()
 
 def _print_version(value: bool) -> None:
     if value:
-        typer.echo(f"smolreader {__version__}")
+        typer.echo(f"smolreader {version()}")
         raise typer.Exit()
 
 
@@ -35,13 +35,9 @@ def main(
     """Read the sites you follow in the terminal."""
     if context.invoked_subcommand is not None:
         return
-    from smolreader.tui.app import run  # Slow to import, and the other commands do not need it.
+    from smolreader.tui.app import start  # Slow to import, and the other commands do not need it.
 
-    try:
-        reader = Reader()
-    except SitesError as error:
-        raise _fail(str(error)) from error
-    run(reader)
+    start()
 
 
 @app.command("list")

@@ -1,11 +1,9 @@
 """Reads `sites.toml`, which people edit by hand, and adds a site to it. Each error names the site and the key."""
 
 import re
+import tomllib
 from collections.abc import Iterable
 from pathlib import Path
-
-import tomlkit
-from tomlkit.exceptions import TOMLKitError
 
 from smolreader.model import Site
 from smolreader.store.files import write_atomic
@@ -39,6 +37,8 @@ def append_site(config_dir: Path, site: Site) -> None:
     """Keeps every byte that is in the file. The new entry has no limit, so the site must have the default one. When
     this raises SitesError, the file did not change.
     """
+    import tomlkit
+
     path = sites_path(config_dir)
     new = tomlkit.dumps({"site": [{"id": site.id, "name": site.name, "tag": site.tag, "url": site.url}]})
     try:
@@ -65,8 +65,8 @@ def _read(path: Path) -> bytes:
 
 def _sites(content: bytes, path: Path) -> tuple[Site, ...]:
     try:
-        data = tomlkit.parse(content.decode("utf-8")).unwrap()
-    except (TOMLKitError, UnicodeDecodeError) as error:
+        data = tomllib.loads(content.decode("utf-8"))
+    except ValueError as error:
         raise SitesError(f"{path}: {error}") from error
     if unknown := sorted(data.keys() - {"site"}):
         raise SitesError(f"{path}: unknown key {unknown[0]!r}. Start each site with [[site]].")

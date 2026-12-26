@@ -12,7 +12,6 @@ from smolreader import adding, lists, paths, rank
 from smolreader.adding import Found, NotFound
 from smolreader.assist import AssistCall, Ollama
 from smolreader.config import THEMES, FormatError, MascotConfig, Palette, load_themes
-from smolreader.config.edit import write_config
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
@@ -71,6 +70,8 @@ class Reader:
 
     def write_config(self, before: Config, after: Config) -> None:
         """Raises ConfigError, and then nothing changed."""
+        from smolreader.config.edit import write_config
+
         write_config(self._config_dir, before, after)
 
     def themes(self) -> tuple[dict[str, Palette], dict[str, FormatError]]:

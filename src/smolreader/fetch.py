@@ -4,12 +4,13 @@ import time
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from email.utils import parsedate_to_datetime
-from typing import Literal, Self
+from typing import TYPE_CHECKING, Literal, Self
 
-import httpx
-
-from smolreader import __version__
+from smolreader import version
 from smolreader.urls import is_web_url
+
+if TYPE_CHECKING:
+    import httpx
 
 MAX_REDIRECTS = 5
 MAX_BYTES = 5_000_000
@@ -49,10 +50,12 @@ class Fetcher:
     """Safe to use from many threads."""
 
     def __init__(self, timeout_s: float = TIMEOUT_S, max_bytes: int = MAX_BYTES) -> None:
+        import httpx  # The app opens without it. Each adapter loads its library when you first need it (D26).
+
         self.timeout_s = timeout_s
         self.max_bytes = max_bytes
         self._client = httpx.Client(
-            headers={"User-Agent": f"smolreader/{__version__}"},
+            headers={"User-Agent": f"smolreader/{version()}"},
             follow_redirects=True,
             max_redirects=MAX_REDIRECTS,
             timeout=timeout_s,
@@ -65,6 +68,8 @@ class Fetcher:
         self._client.close()
 
     def get(self, url: str, etag: str | None = None, last_modified: str | None = None) -> Fetched:
+        import httpx
+
         if not is_web_url(url):
             return FetchFailed("unreachable", "not an http or https address")
         headers = {}

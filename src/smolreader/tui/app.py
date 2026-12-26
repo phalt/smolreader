@@ -12,7 +12,7 @@ from textual.app import App
 from textual.binding import Binding
 
 from smolreader import labels
-from smolreader.api import Cancelled, ConfigError, Reader
+from smolreader.api import Cancelled, ConfigError, Reader, SitesError
 from smolreader.lists import Entry
 from smolreader.model import NoArticle
 from smolreader.tui.screens.listing import ListScreen
@@ -118,8 +118,11 @@ def _raise(error: Exception) -> None:
     raise error
 
 
-def run(reader: Reader) -> None:
-    app = ReaderApp(reader)
+def start() -> None:
+    try:
+        app = ReaderApp(Reader())
+    except SitesError as error:
+        sys.exit(str(error))
     app.run()
     code = app.return_code or 0
     for job in app.jobs:
