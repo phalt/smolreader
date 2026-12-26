@@ -51,7 +51,6 @@ REPLIES: dict[str, FakeOllama] = {
     "summary-running": FakeOllama(silent=True),
     "summary-failed": FakeOllama(status=404, lines=[{"error": "model not found"}]),
 }
-"""What Ollama does in place of the good reply."""
 
 
 async def settle(pilot: Pilot) -> None:

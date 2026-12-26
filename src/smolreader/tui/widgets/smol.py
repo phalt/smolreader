@@ -115,8 +115,6 @@ def bar_face(mood: Mood, tick: int = 0) -> Text:
 
 
 class Face(Static):
-    """The face in the bar of an article."""
-
     DEFAULT_CSS = "Face { width: 8; }"
 
     def __init__(self) -> None:
@@ -133,7 +131,6 @@ class Face(Static):
         self._mood, self._tick = mood, 0
 
     def cheer(self) -> None:
-        """Covers the mood for a moment. The mood can change before the end."""
         self._cheers = round(CHEER_S / FRAME_S)
 
     def _advance(self) -> None:

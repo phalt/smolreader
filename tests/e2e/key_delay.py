@@ -42,7 +42,6 @@ def report(name: str, delays: list[float]) -> None:
 
 
 def tokens() -> Iterator[object]:
-    """A model that writes and does not stop."""
     while True:
         yield {"message": {"content": "word "}, "done": False}
         time.sleep(1 / TOKENS_PER_S)

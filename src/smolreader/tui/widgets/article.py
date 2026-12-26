@@ -79,7 +79,6 @@ class ArticleView(ScrollView, can_focus=True):
             self._go_back(place)
 
     def _moved(self, selection: Selection | None, proses: Sequence[Prose]) -> Selection | None:
-        """The same text in the new list. None when an end of the selection is not in the article."""
         at = {prose.number: index for index, prose in enumerate(proses) if prose.number}
         numbers = [(end, self.proses[end.y].number) for end in selection or () if end is not None]
         ends = [Offset(end.x, at[number]) for end, number in numbers if number]

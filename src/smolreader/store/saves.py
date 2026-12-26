@@ -19,7 +19,7 @@ from smolreader.store.files import append_json_line, read_json_lines
 
 @dataclass(frozen=True)
 class Contents:
-    """What a file has besides the article. `highlights` has the inline note of each highlight ID."""
+    """`highlights` has the inline note of each highlight ID."""
 
     note: str
     highlights: Mapping[str, str]
@@ -33,7 +33,7 @@ class Contents:
         return cls(draft.note.strip(), highlights, summary, tags)
 
     def new_in(self, later: Contents) -> Contents:
-        """What is in `later` and not here, or changed. To Obsidian, `#SQLite` and `#sqlite` are one tag."""
+        """To Obsidian, `#SQLite` and `#sqlite` are one tag."""
         note = later.note if later.note != self.note else ""
         changed = {id: text for id, text in later.highlights.items() if self._is_new(id, text)}
         summary = later.summary if later.summary != self.summary else ""
@@ -54,8 +54,8 @@ class Contents:
 
 @dataclass(frozen=True)
 class SaveRecord:
-    """`sha256` is of the whole file after the save. `saved` is the date in the file. `contents` is what the file has
-    after the save. `section` is the text that a section save adds.
+    """`sha256` is of the whole file after the save. `saved` is the date in the file. `section` is the text that a
+    section save adds.
     """
 
     state: Literal["save_started", "saved"]

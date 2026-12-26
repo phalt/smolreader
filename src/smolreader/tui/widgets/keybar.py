@@ -1,5 +1,3 @@
-"""The last line of an article: the face of Smol and the keys."""
-
 from typing import Literal
 
 from rich.text import Text

@@ -144,8 +144,6 @@ class ArticleScreen(SummaryKeys):
             except OSError as error:
                 self.main.say(f"Not stored: {error}", error=True)
 
-    # Summary and tags
-
     @property
     def draft(self) -> Draft | None:
         return self.page.draft if self.page else None

@@ -231,9 +231,7 @@ def _parse(reply: str, known_tags: tuple[str, ...], model: str) -> Assisted:
 
 
 def clean_tags(tags: Iterable[str], known_tags: tuple[str, ...]) -> tuple[str, ...]:
-    """Obsidian allows letters, digits, "_", "-" and "/" in a tag. A tag must have one character that is not a digit.
-    A tag that you used before gets that spelling. `known_tags` has the most used tag first.
-    """
+    """Obsidian allows letters, digits, "_", "-" and "/" in a tag. A tag must have one character that is not a digit."""
     spelling = {tag.lower(): tag for tag in reversed(known_tags)}
     cleaned: dict[str, str] = {}
     for tag in tags:
@@ -245,6 +243,5 @@ def clean_tags(tags: Iterable[str], known_tags: tuple[str, ...]) -> tuple[str, .
     return tuple(cleaned.values())
 
 
-def merged(new: Assist, old: Assist | None) -> Assist:
-    """A new summary keeps the tags that are there, because you can have edited them."""
+def with_tags_of(new: Assist, old: Assist | None) -> Assist:
     return replace(new, tags=old.tags) if old and old.tags else new

@@ -184,7 +184,6 @@ def test_a_section_with_a_summary_and_tags():
 
 
 def test_a_summary_is_text_and_not_markdown():
-    """The model can repeat what the article says, for example a tag."""
     assist = Assist(
         "Use #tags and [[links]]. ==Marks== and %%hidden%% <b>text</b>\n# Head\n- *a* `b` ^[c]", (), "org/a_b"
     )

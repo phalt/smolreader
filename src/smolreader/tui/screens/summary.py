@@ -1,5 +1,3 @@
-"""`t` and `T` in an article: the request for a summary, and the line that edits the tags."""
-
 import re
 from dataclasses import replace
 
@@ -12,7 +10,7 @@ from textual.widgets import Input, Static
 
 from smolreader import labels
 from smolreader.api import ConfigError, Reader
-from smolreader.assist import AssistCall, Assisted, AssistFailed, clean_tags, merged
+from smolreader.assist import AssistCall, Assisted, AssistFailed, clean_tags, with_tags_of
 from smolreader.model import Assist
 from smolreader.store.drafts import Draft
 from smolreader.tui.screens.base import ArticleKeys
@@ -26,23 +24,18 @@ class SummaryKeys(ArticleKeys):
     def __init__(self, reader: Reader) -> None:
         super().__init__(reader)
         self.call: AssistCall | None = None
-        """The request that runs. The reply of another one does not count."""
 
     @property
     def draft(self) -> Draft | None:
-        """The article on the screen."""
         raise NotImplementedError
 
     def call_changed(self) -> None:
-        """A request started or ended."""
         raise NotImplementedError
 
     def set_assist(self, assist: Assist) -> None:
-        """Stores it and shows it."""
         raise NotImplementedError
 
     def on_unmount(self) -> None:
-        """You can also quit."""
         self._cancel()
 
     def action_summary(self) -> None:
@@ -62,9 +55,10 @@ class SummaryKeys(ArticleKeys):
         self.call = None
         self.call_changed()
         if isinstance(result, AssistFailed):
-            self.main.say(labels.no_summary(result.reason, call.ollama.model, call.ollama.base_url), error=True)
+            ollama = call.ollama
+            self.main.say(labels.no_summary(result.reason, result.detail, ollama.model, ollama.base_url), error=True)
             return
-        self.set_assist(merged(result, self.draft.assist))
+        self.set_assist(with_tags_of(result, self.draft.assist))
         if self.query_one(ReadingView).scroll_offset.y:
             self.main.say("Summary ready")
 
@@ -73,7 +67,6 @@ class SummaryKeys(ArticleKeys):
         self.call_changed()
 
     def _cancel(self) -> None:
-        """Does not wait for the end of the request, because that can take seconds."""
         if self.call:
             self.call.cancel()
             self.call = None
@@ -90,8 +83,6 @@ class SummaryKeys(ArticleKeys):
 
 
 class TagsScreen(ModalScreen[str | None]):
-    """One line in the place of the footer. Gives what you typed, or None when you changed nothing."""
-
     CSS = """
     TagsScreen { align: left bottom; background: $background 0%; }
     TagsScreen > Horizontal { height: 1; padding: 0 1; background: $panel; }

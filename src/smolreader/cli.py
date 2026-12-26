@@ -6,7 +6,7 @@ import typer
 from smolreader import __version__, labels, lists
 from smolreader.adding import NotFound
 from smolreader.api import ConfigError, Reader, SitesError
-from smolreader.assist import AssistFailed, merged
+from smolreader.assist import AssistFailed, with_tags_of
 from smolreader.model import Article, NoArticle, Story
 from smolreader.rank import posted_at
 from smolreader.urls import is_web_url
@@ -113,13 +113,12 @@ def save(
 
 
 def _summarise(reader: Reader, article: Article) -> str | None:
-    """Puts the summary in the draft, or says why there is none."""
     call = reader.assist_call(article)
     result = call.run()
     if isinstance(result, AssistFailed):
-        return labels.no_summary(result.reason, call.ollama.model, call.ollama.base_url)
+        return labels.no_summary(result.reason, result.detail, call.ollama.model, call.ollama.base_url)
     draft = reader.drafts.load(article.key)
-    reader.drafts.save_assist(article.key, merged(result, draft.assist if draft else None))
+    reader.drafts.save_assist(article.key, with_tags_of(result, draft.assist if draft else None))
     return None
 
 

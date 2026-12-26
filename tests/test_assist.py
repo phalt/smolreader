@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from smolreader import assist
-from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama, clean_tags, merged
+from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama, clean_tags, with_tags_of
 from smolreader.model import Article, Assist, UrlKey
 from tests.ollama import answer, closed_port_url, stream
 
@@ -203,5 +203,5 @@ def test_a_tag_that_you_type_keeps_its_capitals_and_has_no_limit(typed, known, e
 
 def test_a_new_summary_keeps_the_tags_that_are_there():
     new = Assist("New.", ("suggested",), "gemma4:e4b")
-    assert merged(new, None) == merged(new, Assist("Old.", (), "gemma3:12b")) == new
-    assert merged(new, Assist("Old.", ("mine",), "gemma3:12b")) == Assist("New.", ("mine",), "gemma4:e4b")
+    assert with_tags_of(new, None) == with_tags_of(new, Assist("Old.", (), "gemma3:12b")) == new
+    assert with_tags_of(new, Assist("Old.", ("mine",), "gemma3:12b")) == Assist("New.", ("mine",), "gemma4:e4b")

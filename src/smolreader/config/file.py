@@ -19,9 +19,7 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
-    """You can read without a vault, but not save. `theme` is a name that `load_themes` may not have. `ollama` is None
-    when there is no model.
-    """
+    """You can read without a vault, but not save. `theme` is a name that `load_themes` may not have."""
 
     vault: Path | None = None
     folder: str = DEFAULT_FOLDER

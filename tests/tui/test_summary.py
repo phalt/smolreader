@@ -1,5 +1,3 @@
-"""`t`, `T` and `Esc` in an article, with a fake Ollama server."""
-
 import threading
 from pathlib import Path
 
@@ -85,7 +83,6 @@ def test_the_text_does_not_move_when_you_read_further_down(open_article):
 
 @pytest.mark.parametrize(("summary", "ready"), [(NEW, []), (SUMMARY * 4, ["Summary ready"])])
 def test_the_cursor_stays_on_its_sentence_and_in_view(open_article, ollama, summary, ready):
-    """A long summary has no room above a cursor that is far down."""
     ollama.lines = answer(summary)
 
     async def steps(pilot: Pilot, article: ReadingView) -> None:
@@ -152,7 +149,6 @@ def test_escape_stops_the_request_and_t_starts_a_new_one(open_article, draft, ol
 
 @pytest.mark.parametrize("again", [False, True])
 def test_a_late_reply_after_escape_changes_nothing(open_article, draft, ollama, monkeypatch, again):
-    """The reply can be complete before the cancel, and then nothing stops it."""
     monkeypatch.setattr(AssistCall, "cancel", lambda self: None)
     replies = threading.Semaphore(0)
     run = AssistCall.run
@@ -226,7 +222,7 @@ def test_escape_ends_one_thing_at_a_time(open_article, ollama):
     [
         (400, "the prompt is longer than the context length", f"Too long for {MODEL}"),
         (404, f"model '{MODEL}' not found", f"No model {MODEL} in Ollama"),
-        (500, "out of memory", f"Bad reply from {MODEL}"),
+        (500, "out of memory", f"Bad reply from {MODEL}: HTTP 500: out of memory"),
     ],
 )
 def test_a_failure_says_why_and_keeps_what_you_had(open_article, draft, ollama, tmp_path, status, error, message):
@@ -280,8 +276,6 @@ def test_cancel_of_the_tags_changes_nothing(open_article, draft, tmp_path):
 
 @pytest.mark.parametrize(("typed", "tags"), [("", ("sqlite", "queues")), ("mine", ("mine",))])
 def test_a_reply_while_you_edit_the_tags(open_article, draft, ollama, typed, tags):
-    """`Enter` with no change does not remove the tags that came while the line was open."""
-
     async def steps(pilot: Pilot, article: ReadingView) -> None:
         ollama.gate.clear()
         await pilot.press("t", "T", *typed)

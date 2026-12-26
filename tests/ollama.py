@@ -38,10 +38,6 @@ def _open_gate() -> threading.Event:
 
 @dataclass
 class FakeOllama:
-    """`lines` are JSON values, or bytes to send as they are. `then` is what comes after them. Clear `gate` to hold the
-    replies back.
-    """
-
     url: str = ""
     status: int = 200
     lines: Iterable[object] = field(default_factory=answer)
@@ -97,7 +93,6 @@ def fake_ollama(fake: FakeOllama | None = None) -> Generator[FakeOllama]:
 
     class Server(ThreadingHTTPServer):
         def handle_error(self, request: Any, client_address: Any) -> None:
-            """The client can leave before the reply ends."""
             if not isinstance(sys.exception(), ConnectionError):
                 super().handle_error(request, client_address)
 
@@ -110,7 +105,6 @@ def fake_ollama(fake: FakeOllama | None = None) -> Generator[FakeOllama]:
 
 
 def use_ollama(config: Path, url: str) -> None:
-    """Adds the model to `config.toml`."""
     config.mkdir(parents=True, exist_ok=True)
     with (config / "config.toml").open("a") as file:
         file.write(f'[ollama]\nmodel = "{MODEL}"\nurl = "{url}"\n')
