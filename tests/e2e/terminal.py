@@ -41,6 +41,8 @@ class Terminal:
         self.grid = [[" "] * self.cols for _ in range(self.rows)]
         self.row = self.col = 0
         self.pending = b""
+        self.drawn: set[int] = set()
+        """The rows that the app wrote on. A cursor changes only the colours of a row."""
         self.backgrounds: set[tuple[int, ...]] = set()
         master, slave = os.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", self.rows, self.cols, 0, 0))
@@ -139,6 +141,7 @@ class Terminal:
             elif char == "\n":
                 self.row += 1
             elif char >= " " and unicodedata.combining(char) == 0:
+                self.drawn.add(self.row)
                 wide = unicodedata.east_asian_width(char) in "WF"
                 if 0 <= self.row < self.rows and 0 <= self.col < self.cols:
                     self.grid[self.row][self.col] = char

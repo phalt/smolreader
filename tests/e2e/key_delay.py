@@ -1,6 +1,6 @@
 """Measures the time from a key to the first change on the screen, in the real app: `python -m tests.e2e.key_delay`.
 
-Each number must be less than 100 ms (R4 in spec/plan.md).
+Each number must be less than 100 ms (R4 and R5 in spec/plan.md).
 """
 
 import os
@@ -15,16 +15,19 @@ from tests.e2e.sites import environment, make_home, serve
 from tests.e2e.terminal import Terminal
 
 WORDS = 10_000
+HIGHLIGHTS = 50
+KEYS = 20
 PAGE_BYTES = 1_100_000
 
 
-def delay(term: Terminal, key: str) -> float:
-    """In milliseconds."""
+def delay(term: Terminal, key: str, colours: bool = False) -> float:
+    """In milliseconds. With `colours`, the text does not have to change, only a row above the footer."""
     term.settle(0.15, 0.4)
     before = term.text()
+    term.drawn.clear()
     start = time.perf_counter()
     os.write(term.master, key.encode())
-    while term.text() == before:
+    while not min(term.drawn, default=term.rows) < term.rows - 1 if colours else term.text() == before:
         if not select.select([term.master], [], [], 3)[0]:
             raise AssertionError(f"{key!r} changed nothing")
         term.feed(os.read(term.master, 65536))
@@ -45,8 +48,19 @@ def main() -> None:
             term.wait_for("All, 11 articles, updated ")
             term.press("enter")
             term.wait_for("I have shipped", 30)
-            report(f"j in {len(web.articles['/2'].split())} words", [delay(term, "j") for _ in range(30)])
+            report(f"j in {len(web.articles['/2'].split())} words", [delay(term, "j") for _ in range(KEYS)])
+            term.press("v")
+            report("j with the cursor", [delay(term, "j", True) for _ in range(KEYS)])
+            report("h, the first highlight", [delay(term, "h", True)])
+            os.write(term.master, b"jh" * (HIGHLIGHTS - 2) + b"j")
+            term.wait_for(f"Highlights {HIGHLIGHTS - 1}")
+            report(f"j with {HIGHLIGHTS - 1} highlights", [delay(term, "j", True) for _ in range(KEYS)])
+            report("h, the last highlight", [delay(term, "h", True)])
             term.press("escape")
+            report("j with no cursor", [delay(term, "j") for _ in range(KEYS)])
+            term.press("n")
+            report("a letter in the note", [delay(term, letter) for letter in "Steal"])
+            term.press("escape", "escape")
             term.wait_for("› Writing")
             term.press("j", "s")
             delays = []

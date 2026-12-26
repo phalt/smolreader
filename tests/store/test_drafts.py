@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from smolreader.model import Article, Assist, Highlight, UrlKey
 from smolreader.store.drafts import Draft, Drafts, Link, draft_id
 
@@ -36,3 +38,26 @@ def test_a_new_copy_of_the_article_keeps_your_notes(tmp_path):
     drafts.save_note(KEY, "note")
     drafts.save_article(ARTICLE, LINKS, [KEY])
     assert drafts.load(KEY) == Draft(ARTICLE, LINKS, note="note", addresses=(KEY,))
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        '{"id": "b", "block": 1, "start": 0, "end": 3, "quote": "one", "note": "a "quote" of mine"}',
+        '{"id": "b", "block": 1, "start": 0, "end": null, "quote": "one", "note": null}',
+        '{"id": "b", "block": 1, "start": 0.5, "end": 3, "quote": "one", "note": null}',
+        '{"id": "b", "block": 1, "start": 3, "end": 3, "quote": "", "note": null}',
+        '{"id": "b", "block": 1, "start": 0, "end": 3, "quote": "one", "note": 5}',
+        "[1]",
+    ],
+)
+def test_a_highlight_that_you_broke_does_not_show_and_stays_in_the_file(tmp_path, broken):
+    drafts, good = Drafts(tmp_path), Highlight("a", 1, 0, 3, "one")
+    drafts.save_article(ARTICLE, LINKS, [KEY])
+    path = tmp_path / "drafts" / draft_id(KEY) / "highlights.jsonl"
+    path.write_text(broken)
+    for _ in range(2):
+        drafts.save_highlights(KEY, [good])
+        draft = drafts.load(KEY)
+        assert draft and draft.highlights == (good,)
+    assert path.read_text().splitlines()[1:] == [broken]

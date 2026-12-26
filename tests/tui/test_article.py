@@ -1,48 +1,13 @@
 """The article in the app, with a mouse and at more than one size."""
 
-import asyncio
-from collections.abc import Awaitable, Callable
-from pathlib import Path
-
 import pytest
 from rich.color import Color
 from textual.pilot import Pilot
 
-from smolreader.api import Reader
-from smolreader.tui.app import ReaderApp
 from smolreader.tui.theme import colors
 from smolreader.tui.widgets.article import ArticleView
-from smolreader.tui.widgets.lists import Articles
-from tests.demo import ARTICLE, NOW, QUOTE, add_notes, write_home
-
-Drive = Callable[[Pilot, ArticleView], Awaitable[None]]
-
-
-@pytest.fixture
-def open_article(tmp_path: Path) -> Callable[[Drive], None]:
-    write_home(tmp_path / "config", tmp_path / "data")
-
-    async def drive(steps: Drive) -> None:
-        app = ReaderApp(Reader(tmp_path / "config", tmp_path / "data", lambda: NOW))
-        async with app.run_test(size=(80, 24)) as pilot:
-            await until(pilot, lambda: len(app.screen.query_one(Articles).items) == 11)
-            await pilot.press("down", "enter")
-            await until(pilot, lambda: bool(app.screen.query(ArticleView)) and view(pilot).virtual_size.height > 20)
-            await steps(pilot, view(pilot))
-
-    return lambda steps: asyncio.run(drive(steps))
-
-
-def view(pilot: Pilot) -> ArticleView:
-    return pilot.app.screen.query_one(ArticleView)
-
-
-async def until(pilot: Pilot, ready: Callable[[], bool]) -> None:
-    for _ in range(200):
-        await pilot.pause(0.02)
-        if ready():
-            return
-    raise AssertionError("the screen did not change")
+from smolreader.tui.widgets.notes import NotesPanel
+from tests.demo import ARTICLE, QUOTE, add_notes
 
 
 def rows(article: ArticleView) -> list[str]:
@@ -112,6 +77,10 @@ def test_a_new_width_keeps_the_line_that_you_read(open_article):
         await pilot.resize_terminal(60, 24)
         await pilot.pause()
         assert before.split()[:3] == rows(article)[0].split()[:3]
+        for width in (90, 60, 72, 60, 90, 60):
+            await pilot.resize_terminal(width, 24)
+            await pilot.pause()
+        assert before.split()[:3] == rows(article)[0].split()[:3]
         await pilot.resize_terminal(160, 200)
         await pilot.pause()
         assert article.scroll_offset.y == 0
@@ -126,7 +95,7 @@ def test_notes_and_highlights_show(open_article, tmp_path):
         shown = "\n".join(rows(article))
         assert "▌ Steal this for the queue design." in shown
         assert shown.index("Summary") < shown.index("Most small services") < shown.index("Article\nI have shipped")
-        assert pilot.app.screen.query_one("#notes").display
+        assert pilot.app.screen.query_one(NotesPanel).display
         y = next(y for y, line in enumerate(rows(article)) if "Writes from many" in line)
         marked = [s.text for s in article.render_line(y) if s.style and s.style.bgcolor == Color.parse(colors.bookmark)]
         assert "".join(marked) and "".join(marked) in QUOTE

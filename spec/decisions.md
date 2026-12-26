@@ -212,6 +212,31 @@ Amends §5.1, §6, D1, D16, D20.
 - A page that has a feed but does not name it gives `No feed found`, as D11 says. danluu.com is an example. Give the feed address there.
 - At 80 columns the footer of the articles has room for `a: add`, not for `a: add site`. The footer of the sidebar has the full text.
 
+## D22. How highlights and notes work (Default, 2026-12-26)
+
+Amends §5.5, §5.6, D19.
+
+- `Esc` ends one thing at a time: the mouse selection, the selection with keys, the cursor, the note box, and then the article.
+- `h` with no cursor and no selection shows the cursor, as `i` does (D19).
+- The cursor stops at each sentence. The app knows `Dr.`, `U.S.`, `Fig. 3` and footnote numbers. A sentence that starts with a small letter, such as `npm is slow.`, stays with the one before it. The cursor also stops at each row of a table, and once in a code block. It does not stop at the summary, the tags or your notes.
+- When you scroll away from the cursor, it moves to the first sentence in view. A key never acts on text that you cannot see: a mouse selection that leaves the view ends.
+- Three things scroll the text except `j` and `k`, and only when the text would not be in view: `w` and `b` show the end of the selection, the note box shows the text of an inline note, and a smaller view shows the cursor.
+- A mouse selection that goes out of the article ends at the row of the mouse. A double click selects nothing.
+- Two highlights never overlap. A selection that touches a highlight becomes one highlight with it, and keeps the note. A selection inside a highlight is the highlight, so `h` removes it.
+- With the note box open, `Tab` goes to the article and back. You can scroll and highlight while the box stays open.
+- The box shows the start of the text that an inline note is on.
+- A line that you broke by hand in `highlights.jsonl` does not show. The app keeps it in the file, at the end.
+- A note goes to the disk 0.3 seconds after you type, and when you leave the box, save or quit.
+- The first highlight opens the panel at the side, so the lines of the article get shorter at 80 columns. The line at the top stays at the top.
+
+| Key delay in a cloud session, 10,032 words | Keys | Median | Worst |
+| --- | --- | --- | --- |
+| `j` with the cursor | 20 | 10 ms | 12 ms |
+| `j` with the cursor and 49 highlights | 20 | 10 ms | 18 ms |
+| `h`, highlight 1 | 1 | 29 ms | 29 ms |
+| `h`, highlight 50 | 1 | 25 ms | 25 ms |
+| A letter in the note | 5 | 5 ms | 10 ms |
+
 ## Open questions
 
 None.

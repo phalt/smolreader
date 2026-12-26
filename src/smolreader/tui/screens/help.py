@@ -27,8 +27,15 @@ KEYS = {
         ("↑ ↓  j k", "scroll"),
         ("Space  PgUp", "page"),
         ("g G", "start, end"),
+        ("v", "cursor, then select"),
+        ("j k", "with a cursor: sentence"),
+        ("w b", "in a selection: word"),
+        ("h", "highlight, remove"),
+        ("i", "inline note"),
+        ("n", "note"),
+        ("Tab", "note, article"),
         ("s l d o e", "as in the list"),
-        ("Esc", "back"),
+        ("Esc", "end one step, back"),
     ],
 }
 

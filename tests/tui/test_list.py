@@ -19,7 +19,7 @@ from smolreader.tui.theme import colors
 from smolreader.tui.widgets.lists import Articles
 from smolreader.tui.widgets.smol import Smol
 from tests.demo import NOW, STORIES, write_home
-from tests.tui.test_article import until
+from tests.tui.conftest import until
 
 SQLITE = STORIES[0][0]
 
