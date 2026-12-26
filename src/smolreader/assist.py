@@ -10,7 +10,7 @@ import socket
 import threading
 from collections.abc import Iterable, Iterator
 from contextlib import closing, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection, IncompleteRead, InvalidURL
 from typing import Any, Literal
 from urllib.parse import urlsplit
@@ -227,17 +227,24 @@ def _parse(reply: str, known_tags: tuple[str, ...], model: str) -> Assisted:
     summary = _safe_line(summary)
     if not summary:
         return _failed("bad_reply", "the summary is empty")
-    return Assist(summary, _clean_tags(tags, known_tags), model)
+    return Assist(summary, clean_tags(map(str.lower, tags), known_tags)[:MAX_TAGS], model)
 
 
-def _clean_tags(tags: Iterable[str], known_tags: tuple[str, ...]) -> tuple[str, ...]:
-    """Obsidian allows letters, digits, "_", "-" and "/" in a tag. A tag must have one character that is not a digit."""
+def clean_tags(tags: Iterable[str], known_tags: tuple[str, ...]) -> tuple[str, ...]:
+    """Obsidian allows letters, digits, "_", "-" and "/" in a tag. A tag must have one character that is not a digit.
+    A tag that you used before gets that spelling. `known_tags` has the most used tag first.
+    """
     spelling = {tag.lower(): tag for tag in reversed(known_tags)}
     cleaned: dict[str, str] = {}
     for tag in tags:
-        text = _safe_line(tag).lstrip("#").lower()
-        if text not in spelling:
+        text = _safe_line(tag).lstrip("#")
+        if text.lower() not in spelling:
             text = re.sub(r"-{2,}", "-", _NOT_IN_TAGS.sub("-", text).strip("-/"))
         if text and not text.isdigit():
-            cleaned.setdefault(text, spelling.get(text, text))
-    return tuple(cleaned.values())[:MAX_TAGS]
+            cleaned.setdefault(text.lower(), spelling.get(text.lower(), text))
+    return tuple(cleaned.values())
+
+
+def merged(new: Assist, old: Assist | None) -> Assist:
+    """A new summary keeps the tags that are there, because you can have edited them."""
+    return replace(new, tags=old.tags) if old and old.tags else new

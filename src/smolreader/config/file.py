@@ -2,11 +2,15 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
+from smolreader.assist import Ollama
 from smolreader.config.fields import Fields, FormatError
 from smolreader.config.mascot import MascotConfig, read_mascot
 from smolreader.config.themes import DEFAULT_THEME
+from smolreader.urls import is_web_url
 
 DEFAULT_FOLDER = "Reading"
+DEFAULT_OLLAMA_URL = "http://localhost:11434"
+DEFAULT_NUM_CTX = 32768
 
 
 class ConfigError(Exception):
@@ -15,12 +19,15 @@ class ConfigError(Exception):
 
 @dataclass(frozen=True)
 class Config:
-    """You can read without a vault, but not save. `theme` is a name that `load_themes` may not have."""
+    """You can read without a vault, but not save. `theme` is a name that `load_themes` may not have. `ollama` is None
+    when there is no model.
+    """
 
     vault: Path | None = None
     folder: str = DEFAULT_FOLDER
     theme: str = DEFAULT_THEME
     mascot: MascotConfig = MascotConfig()
+    ollama: Ollama | None = None
 
 
 def config_path(config_dir: Path) -> Path:
@@ -45,13 +52,26 @@ def load(config_dir: Path) -> Config:
 def _config(fields: Fields) -> Config:
     vault, folder, theme = (_filled(fields, key) for key in ("vault", "folder", "theme"))
     mascot = read_mascot(fields.opt_table("mascot"))
+    ollama = _ollama(fields.opt_table("ollama"))
     fields.done()
     return Config(
         vault=None if vault is None else _vault(vault),
         folder=DEFAULT_FOLDER if folder is None else _folder(folder),
         theme=theme or DEFAULT_THEME,
         mascot=mascot,
+        ollama=ollama,
     )
+
+
+def _ollama(fields: Fields | None) -> Ollama | None:
+    if fields is None:
+        return None
+    model, url = _filled(fields, "model"), _filled(fields, "url") or DEFAULT_OLLAMA_URL
+    num_ctx = fields.count("num_ctx", DEFAULT_NUM_CTX)
+    fields.done()
+    if not is_web_url(url):
+        raise FormatError(fields.where, f"'url' must be an http or https address, got {url!r}")
+    return Ollama(url, model, num_ctx) if model else None
 
 
 def _filled(fields: Fields, key: str) -> str | None:

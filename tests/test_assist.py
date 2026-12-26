@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import pytest
 
 from smolreader import assist
-from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama
+from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama, clean_tags, merged
 from smolreader.model import Article, Assist, UrlKey
 from tests.ollama import answer, closed_port_url, stream
 
@@ -186,3 +186,22 @@ def test_a_cancel_after_the_end_does_nothing(ollama):
     finished = call(ollama.url)
     assert isinstance(finished.run(), Assist)
     finished.cancel()
+
+
+@pytest.mark.parametrize(
+    ("typed", "known", "expected"),
+    [
+        (["#SQLite", "", "Dev/Tools", "sqlite", "c++", "2026"], (), ("SQLite", "Dev/Tools", "c")),
+        (["SQLITE", "New-Tag"], ("sqlite",), ("sqlite", "New-Tag")),
+        (["ai"], ("AI", "Ai"), ("AI",)),
+        (["a", "b", "c", "d", "e"], (), ("a", "b", "c", "d", "e")),
+    ],
+)
+def test_a_tag_that_you_type_keeps_its_capitals_and_has_no_limit(typed, known, expected):
+    assert clean_tags(typed, known) == expected
+
+
+def test_a_new_summary_keeps_the_tags_that_are_there():
+    new = Assist("New.", ("suggested",), "gemma4:e4b")
+    assert merged(new, None) == merged(new, Assist("Old.", (), "gemma3:12b")) == new
+    assert merged(new, Assist("Old.", ("mine",), "gemma3:12b")) == Assist("New.", ("mine",), "gemma4:e4b")
