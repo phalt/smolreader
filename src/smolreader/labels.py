@@ -11,6 +11,17 @@ NO_ARTICLE = {
     "too_little_text": "No article text",
 }
 
+_NO_SUMMARY = {
+    "unreachable": "No reply from {url}",
+    "no_model": "No model {model} in Ollama",
+    "too_long": "Too long for {model}",
+    "bad_reply": "Bad reply from {model}",
+}
+
+
+def no_summary(reason: str, model: str, url: str) -> str:
+    return _NO_SUMMARY[reason].format(model=model, url=url)
+
 
 def age(then: datetime, now: datetime) -> str:
     hours = max(0, int((now - then).total_seconds() // 3600))

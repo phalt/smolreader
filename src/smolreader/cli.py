@@ -6,7 +6,8 @@ import typer
 from smolreader import __version__, labels, lists
 from smolreader.adding import NotFound
 from smolreader.api import ConfigError, Reader, SitesError
-from smolreader.model import NoArticle, Story
+from smolreader.assist import AssistFailed, merged
+from smolreader.model import Article, NoArticle, Story
 from smolreader.rank import posted_at
 from smolreader.urls import is_web_url
 
@@ -89,18 +90,37 @@ def add(url: Annotated[str, typer.Argument(help="The address of the site or its 
 
 
 @app.command()
-def save(url: Annotated[str, typer.Argument(help="The address of the article.", show_default=False)]) -> None:
+def save(
+    url: Annotated[str, typer.Argument(help="The address of the article.", show_default=False)],
+    summary: Annotated[bool, typer.Option("--summary", help="Get a summary and tags from Ollama first.")] = False,
+) -> None:
     """Save an article in your vault."""
     if not is_web_url(url):
         raise _fail(f"Not a web address: {url}")
     try:
         reader = Reader()
+        if summary:
+            reader.ollama()  # With no model, stop before the page request.
         found = reader.read(url)
         if isinstance(found, NoArticle):
             raise _fail(f"{labels.NO_ARTICLE[found.reason]}: {url}")
+        problem = _summarise(reader, found) if summary else None
         typer.echo(reader.save(found.key))
     except (SitesError, ConfigError, OSError) as error:
         raise _fail(str(error)) from error
+    if problem:
+        raise _fail(problem)
+
+
+def _summarise(reader: Reader, article: Article) -> str | None:
+    """Puts the summary in the draft, or says why there is none."""
+    call = reader.assist_call(article)
+    result = call.run()
+    if isinstance(result, AssistFailed):
+        return labels.no_summary(result.reason, call.ollama.model, call.ollama.base_url)
+    draft = reader.drafts.load(article.key)
+    reader.drafts.save_assist(article.key, merged(result, draft.assist if draft else None))
+    return None
 
 
 def _fail(message: str) -> typer.Exit:

@@ -70,6 +70,23 @@ def test_a_summary_does_not_put_an_article_in_notes(reader):
     assert titles(reader, NOTES) == []
 
 
+def test_the_known_tags_are_in_saved_articles_and_the_most_used_is_first(reader):
+    def tag(url: str, *tags: str, save: bool = True) -> None:
+        found = article(url)
+        reader.drafts.save_article(found, [], [found.key])
+        reader.drafts.save_assist(found.key, Assist("", tags, ""))
+        if save:
+            reader.save(found.key)
+
+    assert reader.known_tags() == ()
+    tag("https://a.example/1", "old", "SQLite", "wrong")
+    tag("https://a.example/2", "SQLite", "new", "newer")
+    tag("https://a.example/3", "suggested", save=False)
+    assert reader.known_tags() == ("SQLite", "new", "newer", "old", "wrong")
+    tag("https://a.example/1", "old", "SQLite")
+    assert reader.known_tags() == ("SQLite", "old", "new", "newer")
+
+
 def test_deleted_notes_do_not_keep_an_article_in_notes(reader):
     reader.drafts.save_note(KEY, "Hm.")
     reader.drafts.save_note(KEY, "")
