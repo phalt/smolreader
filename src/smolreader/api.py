@@ -5,7 +5,7 @@ from collections import Counter
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from smolreader import adding, lists, pages, paths, rank
@@ -33,6 +33,8 @@ __all__ = ["Appearance", "Cancelled", "ConfigError", "Reader", "SitesError"]
 REFRESH_THREADS = 8
 SAME_START = 300
 """Two texts of one article have this many characters in common at the start."""
+
+UNUSED_DRAFT_AGE = timedelta(days=30)
 
 
 @dataclass(frozen=True)
@@ -175,6 +177,7 @@ class Reader:
         because a page can redirect to an address that it shares with other pages.
         """
         if entry.draft and (draft := self.drafts.load(entry.draft)):
+            self.drafts.mark_opened(entry.draft, self.now())
             return draft.article
         return self.read(entry.url, cancel)
 
@@ -229,6 +232,7 @@ class Reader:
         addresses = list(dict.fromkeys([*draft.addresses, key]))
         if (all_links, addresses) != (list(draft.links), list(draft.addresses)):
             self.drafts.save_article(draft.article, all_links, addresses)
+        self.drafts.mark_opened(draft.article.key, self.now())
         return draft.article
 
     def _drafts_of(self, key: UrlKey) -> list[Draft]:
@@ -237,6 +241,16 @@ class Reader:
         main = marks.main_key(key)
         joined = sorted(k for k in {*marks.same_as, *marks.same_as.values()} if marks.main_key(k) == main)
         return [draft for k in dict.fromkeys([key, *joined]) if (draft := self.drafts.load(k))]
+
+    def remove_old_drafts(self) -> None:
+        """Keeps each one that has something of yours, that you saved or that is in Later."""
+        marks, saved = self.events.read(), {record.key for record in self._saves.records()}
+
+        def keep(draft: Draft) -> bool:
+            keys = {marks.main_key(key) for key in (draft.article.key, *draft.addresses)}
+            return draft.article.key in saved or not keys.isdisjoint(marks.later)
+
+        self.drafts.remove_old(self.now() - UNUSED_DRAFT_AGE, keep)
 
     def save(self, key: UrlKey) -> Path:
         """Puts the draft in the vault. Raises ConfigError when you must change a file or a folder."""

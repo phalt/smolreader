@@ -2,10 +2,14 @@
 
 import json
 import os
+import re
 import shutil
 import tempfile
 from contextlib import suppress
 from pathlib import Path
+
+_TEMPORARY = re.compile(r"\.(.+)\.[a-z0-9_]{8}")
+"""`tempfile` adds the last 8 characters. `.note.md.swp` is not ours: an editor made it."""
 
 
 def write_atomic(path: Path, data: bytes) -> None:
@@ -23,6 +27,12 @@ def write_atomic(path: Path, data: bytes) -> None:
     except BaseException:
         Path(name).unlink(missing_ok=True)
         raise
+
+
+def left_from(name: str) -> str | None:
+    """The file that a crash stopped, when `name` is the temporary file that `write_atomic` made for it."""
+    found = _TEMPORARY.fullmatch(name)
+    return found[1] if found else None
 
 
 def append_json_line(path: Path, record: dict[str, object]) -> None:

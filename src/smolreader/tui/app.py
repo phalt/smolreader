@@ -54,6 +54,8 @@ class ReaderApp(App[None]):
         use_mascot(self.appearance.mascot)
 
     def on_mount(self) -> None:
+        with suppress(OSError):
+            self.reader.remove_old_drafts()
         self.push_screen(ListScreen(self.reader))
         if self.appearance.error:
             self.call_after_refresh(self.say, self.appearance.error, True)
