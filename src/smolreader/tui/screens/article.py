@@ -22,9 +22,8 @@ from smolreader.tui.screens.confirm import ConfirmScreen
 from smolreader.tui.theme import colors
 from smolreader.tui.widgets.notes import NotesPanel
 from smolreader.tui.widgets.reading import Cursor, ReadingView
-from smolreader.tui.widgets.smol import FRAME_S, Mood, bar_face
+from smolreader.tui.widgets.smol import Face
 
-CHEER_S = 3
 KEEP_AFTER_S = 0.3
 WIDE = 100
 """From this width, the box for a note goes beside the article. Below it, the box has the lower half."""
@@ -45,7 +44,6 @@ class ArticleScreen(ArticleKeys):
     #message { width: 1fr; padding: 0 3; display: none; }
     #body.half { layout: vertical; }
     #body.half NotesPanel { width: 100%; height: 50%; border-left: none; border-top: solid $panel; padding: 0 3; }
-    #face { width: 8; }
     #footer { height: 1; padding: 0 1; }
     #keys { width: 1fr; }
     """
@@ -63,9 +61,6 @@ class ArticleScreen(ArticleKeys):
         self._entry = entry
         self.cancel = threading.Event()
         self.page: Page | None = None
-        self.mood: Mood = "looking_up"
-        self.tick = 0
-        self.face = ""
         self.writing_on: str | None = None
         """The ID of the highlight whose note is in the box, or None for the general note."""
         self.unkept: Timer | None = None
@@ -81,17 +76,16 @@ class ArticleScreen(ArticleKeys):
             yield ReadingView()
             yield NotesPanel()
         with Horizontal(id="footer"):
-            yield Static(id="face")
+            yield Face()
             yield Static(id="keys")
 
     def on_mount(self) -> None:
         self.query_one("#message").display = True
         self.view, self.notes = self.query_one(ReadingView), self.query_one(NotesPanel)
+        self.face = self.query_one(Face)
         self.view.focus()
         self._draw_keys()
         self._draw_title()
-        self._advance()
-        self.set_interval(FRAME_S, self._advance)
         self.main.in_background(self._read, self._show)
 
     def on_unmount(self) -> None:
@@ -113,7 +107,7 @@ class ArticleScreen(ArticleKeys):
     def _show(self, result: Page | NoArticle) -> None:
         if self.cancel.is_set():
             return
-        self.mood = "reading"
+        self.face.set_mood("reading")
         message = self.query_one("#message", Static)
         if isinstance(result, NoArticle):
             message.update(f"{labels.NO_ARTICLE[result.reason]}\n\no: browser")
@@ -279,16 +273,6 @@ class ArticleScreen(ArticleKeys):
         article = self.page.draft.article if self.page else None
         self.query_one("#title", Static).update(title_line(self._entry, article, self.size.width - 2))
 
-    def _advance(self) -> None:
-        face = bar_face(self.mood, self.tick)
-        self.tick += 1
-        if (key := f"{face.plain}{face.style}") != self.face:
-            self.face = key
-            self.query_one("#face", Static).update(face)
-
-    def _set_mood(self, mood: Mood) -> None:
-        self.mood, self.tick = mood, 0
-
     def action_escape(self) -> None:
         """Ends the innermost thing."""
         if self.notes.focused:
@@ -314,5 +298,4 @@ class ArticleScreen(ArticleKeys):
 
     def _saved(self, result: Path | str) -> None:
         if isinstance(result, Path) and self.is_attached:
-            self._set_mood("done")
-            self.set_timer(CHEER_S, lambda: self._set_mood("reading"))
+            self.face.cheer()
