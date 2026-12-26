@@ -124,4 +124,4 @@ R3 did not build these two parts of §4 and §5.4. D25 has the rules.
 - [x] Unit: each thing that keeps an old draft, and a crash in a removal (`tests/test_old_drafts.py`).
 - [x] The real app at three sizes: `R`, a page that can be another one, `Not found`, save, and a start with an old draft.
 - [x] Live: `R` removes the menu from the oss-security article, from a cloud session.
-- [ ] Paul approves the screenshots.
+- [x] Paul approves the screenshots (2026-12-26, PR 17).
