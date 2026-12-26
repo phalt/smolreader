@@ -6,10 +6,12 @@ import pytest
 from textual.pilot import Pilot
 
 from smolreader.api import Reader
+from smolreader.store.drafts import Draft, Drafts
 from smolreader.tui.app import ReaderApp
 from smolreader.tui.widgets.lists import Articles
 from smolreader.tui.widgets.reading import ReadingView
-from tests.demo import NOW, write_home
+from smolreader.urls import url_key
+from tests.demo import NOW, STORIES, write_home
 
 Drive = Callable[[Pilot, ReadingView], Awaitable[None]]
 
@@ -36,3 +38,13 @@ def open_article(tmp_path: Path) -> Callable[[Drive], None]:
             await steps(pilot, app.screen.query_one(ReadingView))
 
     return lambda steps: asyncio.run(drive(steps))
+
+
+@pytest.fixture
+def draft(tmp_path: Path) -> Callable[[], Draft]:
+    def load() -> Draft:
+        found = Drafts(tmp_path / "data").load(url_key(STORIES[0][1]))
+        assert found
+        return found
+
+    return load
