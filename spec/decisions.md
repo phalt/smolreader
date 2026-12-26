@@ -212,6 +212,16 @@ Amends §5.1, §6, D1, D16, D20.
 - A page that has a feed but does not name it gives `No feed found`, as D11 says. danluu.com is an example. Give the feed address there.
 - At 80 columns the footer of the articles has room for `a: add`, not for `a: add site`. The footer of the sidebar has the full text.
 
+## D22. smolreader removes menus that `pydefuddle` keeps (Default, 2026-12-26)
+
+Amends §5.4, D3.
+
+- `pydefuddle` must give the same output as Defuddle, and Defuddle keeps some menus. An example is `<div class="nav">` in a table cell, on the oss-security pages. So the fix is in `extract.py`, not in `pydefuddle`.
+- A block goes when its class or id is the name of a menu, such as `nav`, `navbar` or `main-menu`, it has three or more links, and links are 60% or more of its text.
+- A feed entry keeps all its text.
+- The rule changes no output for the 250 test pages of Defuddle. Only two of those pages have a block that it removes.
+- A menu with another name can still get through.
+
 ## Open questions
 
 None.
