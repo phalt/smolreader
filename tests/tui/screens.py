@@ -15,6 +15,8 @@ from tests.tui.svg import glyphs_to_shapes
 
 SIZES = [(80, 24), (100, 30), (160, 45)]
 
+OPEN = ("down", "enter")
+
 SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "list": ([], False),
     "sites": (["left", "down", "down", "down", "down", "down", "down"], False),
@@ -22,6 +24,13 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "article": (["down", "enter"], False),
     "article-end": (["down", "enter", "j", "j", "j", "j", "j", "j"], False),
     "article-notes": (["down", "enter"], True),
+    "cursor": ([*OPEN, "v", "j"], False),
+    "selection": ([*OPEN, "v", "j", "v", "w", "w"], False),
+    "highlighted": ([*OPEN, "v", "j", "h"], False),
+    "inline-note": ([*OPEN, "v", "j", "i", *"Steal this for the queue."], False),
+    "note": ([*OPEN, "n"], True),
+    "note-article": ([*OPEN, "n", "tab", "v"], True),
+    "remove": ([*OPEN, "v", "j", "h"], True),
     "help": (["question_mark"], False),
 }
 """The keys from the start of the app, and whether the article has notes and a summary."""

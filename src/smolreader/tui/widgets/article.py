@@ -1,7 +1,6 @@
 """The article in the reader. A mouse selection gives `Offset(position in Prose.text, index in the list of Prose)`."""
 
 from collections.abc import Mapping, Sequence
-from itertools import islice
 
 from rich.cells import cell_len
 from rich.segment import Segment
@@ -14,6 +13,7 @@ from textual.scroll_view import ScrollView
 from textual.selection import Selection
 from textual.strip import Strip
 
+from smolreader.highlights import Range
 from smolreader.model import Highlight
 from smolreader.prose import Look, Prose
 from smolreader.tui.layout import Row, to_rows
@@ -44,41 +44,82 @@ class ArticleView(ScrollView, can_focus=True):
 
     def __init__(self) -> None:
         super().__init__()
-        self._proses: Sequence[Prose] = ()
+        self.proses: Sequence[Prose] = ()
         self._highlights: Mapping[int, Sequence[Highlight]] = {}
         self._rows: list[tuple[int, Row, int]] = []
         """The index of the block, the row, and the position in the text where the row starts."""
         self._first_row: list[int] = []
+        self._kept: tuple[int, tuple[Range, int]] | None = None
+        """The place that the last layout kept, and where it put the view."""
+        self._index: dict[int, int] = {}
+        """The index of each block of the article, by its number."""
         self._strips: dict[int, Strip] = {}
         self._texts: dict[int, Text] = {}
         self._theme = ""
 
     def show(self, proses: Sequence[Prose], highlights: Sequence[Highlight] = ()) -> None:
-        self._proses = proses
+        """The line that you read stays where it is, also when a note above it goes or comes."""
+        place = self._place()
+        self.proses = proses
         by_block: dict[int, list[Highlight]] = {}
         for highlight in highlights:
             by_block.setdefault(highlight.block, []).append(highlight)
         self._highlights = by_block
         self._lay_out()
+        self._go_back(place)
 
     def on_resize(self, event: Resize) -> None:
-        """The line that you read stays at the top when the width changes."""
-        top = self._rows[min(self.scroll_offset.y, len(self._rows) - 1)] if self._rows else None
+        place = self._place()
         self._lay_out()
-        if top is not None and self.scroll_offset.y and self._rows:
-            index, _, start = top
-            rows = islice(enumerate(self._rows), self._first_row[index], None)
-            at = (y for y, (i, r, _) in rows if i > index or (r.pieces and r.pieces[0].end >= start))
-            self.scroll_to(y=next(at, 0), animate=False)
+        self._go_back(place)
+
+    def _place(self) -> tuple[Range, int] | None:
+        """The first text of the article in view, and its row on the screen."""
+        top = self.scroll_offset.y
+        if not top:
+            return None
+        if self._kept and self._kept[0] == top:
+            return self._kept[1]  # You did not scroll. The start of this row can be before the place that you read.
+        for y in range(top, len(self._rows)):
+            index, row, _ = self._rows[y]
+            if (number := self.proses[index].number) and row.pieces:
+                return Range(number, row.pieces[0].start, row.pieces[0].start + 1), y - top
+        return None
+
+    def _go_back(self, place: tuple[Range, int] | None) -> None:
+        if place and self._rows:
+            at, row = place
+            self.scroll_to(y=max(0, self.rows_of(at)[0] - row), animate=False, immediate=True)
+            self._kept = self.scroll_offset.y, place
+
+    def text_of(self, block: int) -> str:
+        return self.proses[self._index[block]].text
+
+    def rows_of(self, part: Range) -> tuple[int, int]:
+        """The first and the last row that show the part."""
+        if not self._rows:
+            return 0, 0  # The window is too narrow for one character.
+        index = self._index[part.block]
+        first = self._first_row[index]
+        end = self._first_row[index + 1] if index + 1 < len(self._first_row) else len(self._rows)
+        found = [
+            y
+            for y in range(first, end)
+            if any(piece.start < part.end and part.start < piece.end for piece in self._rows[y][1].pieces)
+        ]
+        return (found[0], found[-1]) if found else (first, first)
+
+    def laid_out(self) -> None:
+        """The rows are new."""
 
     def _lay_out(self) -> None:
         width = min(self.scrollable_content_region.width, MAX_WIDTH)
         self._rows, self._first_row = [], []
         if width > 0:
-            for index, prose in enumerate(self._proses):
-                if self._rows and prose.kind != "note" and self._proses[index - 1].kind != "label":
+            for index, prose in enumerate(self.proses):
+                if self._rows and prose.kind != "note" and self.proses[index - 1].kind != "label":
                     # Textual selects one character more than the end, so the row is the end of the block above it.
-                    self._rows.append((index - 1, Row(""), len(self._proses[index - 1].text)))
+                    self._rows.append((index - 1, Row(""), len(self.proses[index - 1].text)))
                 self._first_row.append(len(self._rows))
                 rows = [Row("─" * width)] if prose.kind == "rule" else to_rows(prose, width)
                 at = 0
@@ -86,6 +127,8 @@ class ArticleView(ScrollView, can_focus=True):
                     at = row.pieces[0].start if row.pieces else at
                     self._rows.append((index, row, at))
                     at = row.pieces[-1].end if row.pieces else at
+        self._index = {prose.number: index for index, prose in enumerate(self.proses) if prose.number}
+        self.laid_out()
         self.virtual_size = Size(self.scrollable_content_region.width, len(self._rows))
         self._forget()
 
@@ -99,7 +142,7 @@ class ArticleView(ScrollView, can_focus=True):
 
     def get_selection(self, selection: Selection) -> tuple[str, str] | None:
         parts = []
-        for index, prose in enumerate(self._proses):
+        for index, prose in enumerate(self.proses):
             if span := selection.get_span(index):
                 start, end = span
                 parts.append(prose.text[start : None if end == -1 else end])
@@ -113,7 +156,7 @@ class ArticleView(ScrollView, can_focus=True):
         y += self.scroll_offset.y
         width = self.scrollable_content_region.width
         if y >= len(self._rows):
-            end = Offset(len(self._proses[-1].text), len(self._proses) - 1) if self._proses else None
+            end = Offset(len(self.proses[-1].text), len(self.proses) - 1) if self.proses else None
             return Strip([_no_text(end), *Strip.blank(width, self.rich_style)])
         if y not in self._strips:
             self._strips[y] = self._strip(*self._rows[y]).extend_cell_length(width, self.rich_style)
@@ -121,7 +164,7 @@ class ArticleView(ScrollView, can_focus=True):
 
     def _strip(self, index: int, row: Row, at: int) -> Strip:
         text = self._text(index)
-        parts = [*_beside(row.prefix, self.rich_style + _prefix_style(self._proses[index].kind), Offset(at, index))]
+        parts = [*_beside(row.prefix, self.rich_style + _prefix_style(self.proses[index].kind), Offset(at, index))]
         x = cell_len(row.prefix)
         for piece in row.pieces:
             if piece.x > x:
@@ -136,19 +179,25 @@ class ArticleView(ScrollView, can_focus=True):
 
     def _text(self, index: int) -> Text:
         if index not in self._texts:
-            prose = self._proses[index]
+            prose = self.proses[index]
             text = Text(prose.text)
             text.stylize(self.rich_style + _style(prose))
             for span in prose.spans:
                 text.stylize(_look(span.look, span.url), span.start, span.end)
             for highlight in self._highlights.get(prose.number, ()) if prose.number else ():
                 text.stylize(Style(color=colors.background, bgcolor=colors.bookmark), highlight.start, highlight.end)
+            for style, start, end in self._style_over(prose):
+                text.stylize(style, start, end)
             if (selection := self.text_selection) and (chosen := selection.get_span(index)):
                 start, end = chosen
                 style = self.screen.get_component_rich_style("screen--selection")
                 text.stylize(style, start, len(text) if end == -1 else end)
             self._texts[index] = text
         return self._texts[index]
+
+    def _style_over(self, prose: Prose) -> list[tuple[Style, int, int]]:
+        """A cursor over the highlights."""
+        return []
 
     def _scroll_by(self, rows: int) -> None:
         self.scroll_to(y=self.scroll_offset.y + rows, animate=False)

@@ -197,6 +197,27 @@ Amends §5.6, §6, D5, D7, D15.
 
 `uv run python -m tests.e2e.key_delay` measures them again. Nobody has measured them on Paul's Mac.
 
+## D22. How highlights and notes work (Default, 2026-12-26)
+
+Amends §5.5, §5.6, D19.
+
+- `Esc` ends one thing at a time: the mouse selection, the selection with keys, the cursor, the note box, and then the article.
+- `h` with no cursor and no selection shows the cursor, as `i` does (D19).
+- The cursor stops at each sentence, at each row of a table, and once in a code block. It does not stop at the summary, the tags or your notes.
+- When you scroll away from the cursor, it moves to the first sentence in view. A key never acts on text that you cannot see.
+- Two highlights never overlap. A selection that touches a highlight becomes one highlight with it, and keeps the note. A selection inside a highlight is the highlight, so `h` removes it.
+- With the note box open, `Tab` goes to the article and back. You can scroll and highlight while the box stays open.
+- The box shows the start of the text that an inline note is on.
+- A note goes to the disk 0.3 seconds after you type, and when you leave the box, save or quit.
+- The first highlight opens the panel at the side, so the lines of the article get shorter at 80 columns. The line at the top stays at the top.
+
+| Key delay in a cloud session, 10,032 words | Keys | Median | Worst |
+| --- | --- | --- | --- |
+| `j` with the cursor | 20 | 11 ms | 12 ms |
+| `j` with the cursor and 49 highlights | 20 | 11 ms | 46 ms |
+| `h`, highlight 50 | 1 | 57 ms | 57 ms |
+| A letter in the note | 5 | 5 ms | 6 ms |
+
 ## Open questions
 
 None.

@@ -2,7 +2,7 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader is not finished. You can read and save articles. You cannot highlight or write notes in the app yet. [spec/plan.md](spec/plan.md) shows what comes next.
+smolreader is not finished. You can read, highlight and save articles, and write notes. [spec/plan.md](spec/plan.md) shows what comes next.
 
 ## Follow sites
 
@@ -45,6 +45,9 @@ uv run smolreader
 | --- | --- |
 | `j` `k` `Enter` `Esc` | move or scroll, read, go back |
 | `Left` `Right` | the sites, the articles |
+| `v` | show a cursor. `j` `k` then move it by sentence. `v` again selects, and `w` `b` change the end by one word |
+| `h` | highlight the sentence, the selection or the text that you selected with the mouse. On a highlight, remove it |
+| `i` `n` | write a note on that text, write the note for the whole article |
 | `s` | save the article in your vault |
 | `l` | put the article in Later, or take it out |
 | `x` | hide the article |
