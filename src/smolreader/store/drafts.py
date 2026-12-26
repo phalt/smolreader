@@ -2,7 +2,7 @@
 
 import hashlib
 import json
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -40,20 +40,34 @@ class Drafts:
         self._root = data_dir / "drafts"
 
     def load(self, key: UrlKey) -> Draft | None:
-        folder = self._root / draft_id(key)
+        return self._load(self._root / draft_id(key))
+
+    def with_notes(self) -> list[Draft]:
+        """The drafts that have a highlight or a note, the last one that you changed first."""
+        changed: dict[Path, float] = {}
+        for path in (*self._root.glob("*/highlights.jsonl"), *self._root.glob("*/note.md")):
+            if (stat := path.stat()).st_size:
+                changed[path.parent] = max(stat.st_mtime, changed.get(path.parent, 0))
+        folders = sorted(changed, key=lambda folder: changed[folder], reverse=True)
+        return [draft for folder in folders if (draft := self._load(folder))]
+
+    def _load(self, folder: Path) -> Draft | None:
+        """You can break a file when you edit it. A broken article is no draft, and the other files lose only the broken
+        part.
+        """
         stored = _read_json(folder / "article.json")
-        if stored is None:
+        try:
+            links = tuple(Link(**link) for link in stored.pop("links"))
+            addresses = tuple(stored.pop("addresses"))
+            article = Article(**stored)
+        except KeyError, TypeError:
             return None
-        links = tuple(Link(**link) for link in stored.pop("links"))
-        addresses = tuple(stored.pop("addresses"))
-        highlights: list[dict[str, Any]] = read_json_lines(folder / "highlights.jsonl")
-        reply = _read_json(folder / "assist.json")
         return Draft(
-            article=Article(**stored),
+            article=article,
             links=links,
-            highlights=tuple(Highlight(**highlight) for highlight in highlights),
-            note=(_read(folder / "note.md") or b"").decode(),
-            assist=None if reply is None else Assist(reply["summary"], tuple(reply["tags"]), reply["model"]),
+            highlights=tuple(_highlights(read_json_lines(folder / "highlights.jsonl"))),
+            note=(_read(folder / "note.md") or b"").decode(errors="replace"),
+            assist=_assist(_read_json(folder / "assist.json")),
             addresses=addresses,
         )
 
@@ -80,6 +94,25 @@ def _read(path: Path) -> bytes | None:
         return None
 
 
-def _read_json(path: Path) -> dict[str, Any] | None:
-    data = _read(path)
-    return None if data is None else json.loads(data)
+def _read_json(path: Path) -> dict[str, Any]:
+    """An empty dictionary when the file is missing or broken."""
+    try:
+        found = json.loads(_read(path) or b"{}")
+    except ValueError:
+        return {}
+    return found if isinstance(found, dict) else {}
+
+
+def _highlights(lines: Iterable[dict[str, Any]]) -> Iterator[Highlight]:
+    for line in lines:
+        try:
+            yield Highlight(**line)
+        except TypeError:
+            continue
+
+
+def _assist(reply: dict[str, Any]) -> Assist | None:
+    try:
+        return Assist(reply["summary"], tuple(reply["tags"]), reply["model"])
+    except KeyError, TypeError:
+        return None

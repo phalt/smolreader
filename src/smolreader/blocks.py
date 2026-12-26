@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 Kind = Literal["paragraph", "heading", "list", "quote", "table", "code", "rule", "html"]
 
@@ -38,15 +39,23 @@ def to_blocks(markdown: str) -> list[Block]:
     """Some lines are in no block, for example `[^1]: https://x.example`. Keep them: insert text between the lines of
     the article, and do not join the blocks.
     """
+    return [block for block, _ in with_tokens(markdown)]
+
+
+def with_tokens(markdown: str) -> list[tuple[Block, list[Token]]]:
+    """Each block with its parser tokens, from the first to the last."""
     lines = markdown.split("\n")
-    blocks = []
+    blocks: list[tuple[Block, list[Token]]] = []
+    inside: list[Token] = []
     for token in _PARSER.parse(markdown):
-        if token.level or token.map is None or token.type not in _KINDS:
-            continue
-        start, end = token.map
-        while end > start + 1 and not lines[end - 1].strip():
-            end -= 1
-        blocks.append(Block(len(blocks) + 1, _KINDS[token.type], "\n".join(lines[start:end]), start, end))
+        if token.level == 0 and token.map is not None and token.type in _KINDS:
+            start, end = token.map
+            while end > start + 1 and not lines[end - 1].strip():
+                end -= 1
+            inside = []
+            source = "\n".join(lines[start:end])
+            blocks.append((Block(len(blocks) + 1, _KINDS[token.type], source, start, end), inside))
+        inside.append(token)
     return blocks
 
 

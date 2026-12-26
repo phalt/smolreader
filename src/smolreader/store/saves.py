@@ -141,15 +141,19 @@ class Saves:
         append_json_line(self._path, stored)
 
     def records(self) -> list[SaveRecord]:
-        return [_parse(line) for line in read_json_lines(self._path)]
+        """Skips each line that is not a record."""
+        return [record for line in read_json_lines(self._path) if (record := _parse(line))]
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def _parse(line: dict[str, Any]) -> SaveRecord:
-    line["path"] = Path(line["path"])
-    line["saved"] = date.fromisoformat(line["saved"])
-    line["contents"] = Contents(**line["contents"])
-    return SaveRecord(**line)
+def _parse(line: dict[str, Any]) -> SaveRecord | None:
+    try:
+        line["path"] = Path(line["path"])
+        line["saved"] = date.fromisoformat(line["saved"])
+        line["contents"] = Contents(**line["contents"])
+        return SaveRecord(**line)
+    except KeyError, TypeError, ValueError:
+        return None

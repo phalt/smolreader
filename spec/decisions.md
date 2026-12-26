@@ -173,6 +173,30 @@ Amends §5.8, D9.
 - When smolreader cannot know if a note is already in a file that you edited, it adds the note again. It never leaves one out.
 - After you edit the file, a new summary or new tags do not go in it. R7 decides that.
 
+## D20. How the screens work (Default, 2026-12-25)
+
+Amends §5.6, §6, D5, D7, D15.
+
+- `Left` goes to the sites and `Right` goes to the articles. `Tab` does both.
+- The footer shows `l: later` where the mock shows `a: add site`. R6 adds `a`, and the footer must still fit in 80 columns.
+- `d` opens the discussion on the site that you look at. In the other lists it opens the first site in the sidebar that has one. A story on two sites has two discussions, and only the first one opens.
+- An article is dim when you read it, or when `o` opens its page. An article that the app cannot read does not get dim.
+- A line of an article has at most 80 cells, also on a wide screen.
+- A table that is too wide wraps its cells. A table that has too many columns shows one cell on each line.
+- The positions of a highlight count in `Prose.text`: the text of a block with no Markdown marks, no bullets and no line wraps. A mouse selection in `ArticleView` gives the same positions. R5 must use them.
+- Quit does not wait for a slow site. When a save did not end, the terminal shows `Saving: <title>` and the app waits for it, for 30 seconds at most. `Ctrl+C` stops the wait.
+- A file that you moved or deleted in the vault does not bring its article back to Notes. Only a new highlight or a new note does.
+- While the app loads a list, no key acts on the articles of the list before it.
+- A new list does not move the cursor from its article. After the start, the cursor stays at the top until you move it, so that you see the new articles.
+- The tests run in parallel with `pytest-xdist`, a new development dependency, so `make check` stays one command (D5).
+
+| Key delay in a cloud session | Keys | Median | Worst |
+| --- | --- | --- | --- |
+| `j` in an article of 10,032 words | 30 | 8 ms | 49 ms |
+| `j` in the list, while the app reads a page of 1.2 MB | 99 | 9 ms | 46 ms |
+
+`uv run python -m tests.e2e.key_delay` measures them again. Nobody has measured them on Paul's Mac.
+
 ## Open questions
 
 None.

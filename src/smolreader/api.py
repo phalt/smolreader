@@ -1,31 +1,43 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
 import threading
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smolreader import paths, rank
-from smolreader.config.file import ConfigError, config_path, load
+from smolreader import lists, paths, rank
+from smolreader.config import THEMES, MascotConfig, Palette, load_themes
+from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
 from smolreader.extract import Cancelled, extract, extract_feed, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
+from smolreader.lists import Entry, Listing, Place
 from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
-from smolreader.store.events import EventLog
+from smolreader.store.events import EventLog, Marks
 from smolreader.store.saves import Saves
-from smolreader.store.snapshots import SnapshotStore
+from smolreader.store.snapshots import Snapshot, SnapshotStore
 from smolreader.urls import url_key
 from smolreader.writer import Writer
 
-__all__ = ["Cancelled", "ConfigError", "Reader", "SitesError"]
+__all__ = ["Appearance", "Cancelled", "ConfigError", "Reader", "SitesError"]
 
 REFRESH_THREADS = 8
 SAME_START = 300
 """Two texts of one article have this many characters in common at the start."""
+
+
+@dataclass(frozen=True)
+class Appearance:
+    """`error` is why a part of it is the default and not what you asked for."""
+
+    theme: str
+    themes: Mapping[str, Palette]
+    mascot: MascotConfig
+    error: str | None = None
 
 
 def _now() -> datetime:
@@ -49,14 +61,27 @@ class Reader:
         self._saves = Saves(data_dir)
         self._config_dir = config_dir
 
-    def refresh(self) -> None:
-        """Asks each site that is due. A bad site does not stop the others."""
+    def appearance(self) -> Appearance:
+        try:
+            config, error = load(self._config_dir), None
+        except ConfigError as found:
+            config, error = Config(), str(found)
+        themes, errors = load_themes(self._config_dir / "themes")
+        if config.theme not in themes:
+            error = str(errors.get(config.theme, f"No theme {config.theme}"))
+            return Appearance(Config().theme, THEMES, config.mascot, error)
+        return Appearance(config.theme, themes, config.mascot, error)
+
+    def refresh(self, done: Callable[[Site], None] = lambda site: None) -> int:
+        """Asks each site that is due, and gives their number. A bad site does not stop the others. Calls `done` after
+        each site, in another thread.
+        """
         now = self.now()
         due = [site for site in self.sites if is_due(self._snapshots.read(site.id), site, now)]
         if not due:
-            return
+            return 0
 
-        def one(site: Site) -> None:
+        def ask(site: Site) -> None:
             with self._snapshots.lock(site.id):
                 old = self._snapshots.read(site.id)
                 if not is_due(old, site, now):
@@ -67,26 +92,75 @@ class Reader:
                 # Read after the reply, because you can put a story in Later while the site is slow.
                 self._snapshots.write(site.id, updated(old, site, fetched, now, self.events.read()))
 
+        def one(site: Site) -> None:
+            ask(site)
+            done(site)
+
         with Fetcher() as fetcher, ThreadPoolExecutor(REFRESH_THREADS) as pool:
             for _ in pool.map(one, due):
                 pass
+        return len(due)
+
+    def places(self) -> list[Place]:
+        """The rows of the sidebar."""
+        sites = [Place("site", site.name, site.id) for site in self.sites]
+        return [lists.ALL, lists.LATER, lists.NOTES, lists.SAVED, *sites]
+
+    def listing(self, place: Place) -> Listing:
+        marks, snapshots = self.events.read(), self._read_snapshots()
+        stories = _merged(snapshots, marks)
+        by_key = {story.key: story for story in stories}
+        checked = [snapshot.checked_at for snapshot in snapshots.values() if snapshot.checked_at]
+        updated = max(checked, default=None)
+        match place.kind:
+            case "all":
+                entries = [lists.from_story(s, marks, self.sites) for s in rank.balanced(stories, self.now())]
+            case "later":
+                later = sorted((s for s in stories if s.key in marks.later), key=rank.posted_at, reverse=True)
+                entries = [lists.from_story(story, marks, self.sites) for story in later]
+            case "site":
+                snapshot = snapshots[place.site_id]
+                updated = snapshot.checked_at
+                found = lists.of_site(snapshot, by_key, marks, self.now())
+                entries = [lists.from_story(story, marks, self.sites, place.site_id) for story in found]
+            case "notes":
+                updated = None
+                last = {record.key: record for record in lists.last_saves(self._saves.records())}
+                drafts = [d for d in self.drafts.with_notes() if lists.has_unsaved_notes(d, last.get(d.article.key))]
+                entries = [lists.from_draft(draft, by_key, marks, self.sites) for draft in drafts]
+            case "saved":
+                updated = None
+                saves = [(self.drafts.load(r.key), r.saved) for r in lists.last_saves(self._saves.records())]
+                entries = [lists.from_draft(d, by_key, marks, self.sites, day) for d, day in saves if d]
+        return Listing(tuple(entries), updated, _errors(snapshots))
+
+    def saved_path(self, entry: Entry) -> Path | None:
+        """Where the last save put the article. None when another article has that name now."""
+        records = self._saves.records()
+        owners = {record.path: record.key for record in records}
+        keys = {entry.draft} if entry.draft else {draft.article.key for draft in self._drafts_of(url_key(entry.url))}
+        last = next((record for record in lists.last_saves(records) if record.key in keys), None)
+        return last.path if last and owners[last.path] == last.key else None
 
     def errors(self) -> dict[str, str]:
         """Why the last refresh of a site failed, by site ID."""
-        found = {site.id: self._snapshots.read(site.id).error for site in self.sites}
-        return {site_id: error for site_id, error in found.items() if error}
+        return _errors(self._read_snapshots())
 
     def all_stories(self) -> list[Story]:
         return rank.balanced(self._stories(), self.now())
 
     def site_stories(self, site_id: str) -> list[Story]:
-        """The order of the site, then the stories of the last 14 days that left it, newest first."""
-        snapshot, marks, now = self._snapshots.read(site_id), self.events.read(), self.now()
-        recent = [sighting for sighting in snapshot.gone if now - sighting.posted_at <= rank.MAX_AGE]
-        gone = sorted(recent, key=lambda sighting: sighting.posted_at, reverse=True)
-        stories = {story.key: story for story in self._stories()}
-        keys = dict.fromkeys(marks.main_key(sighting.key) for sighting in (*snapshot.live, *gone))
-        return [stories[key] for key in keys if key in stories]
+        marks, snapshots = self.events.read(), self._read_snapshots()
+        stories = {story.key: story for story in _merged(snapshots, marks)}
+        return lists.of_site(snapshots[site_id], stories, marks, self.now())
+
+    def open(self, entry: Entry, cancel: threading.Event | None = None) -> Extraction:
+        """The draft of the row, or else what `read` gives. The address of a draft can be one that opens no draft,
+        because a page can redirect to an address that it shares with other pages.
+        """
+        if entry.draft and (draft := self.drafts.load(entry.draft)):
+            return draft.article
+        return self.read(entry.url, cancel)
 
     def read(self, url: str, cancel: threading.Event | None = None) -> Extraction:
         """Gets the page only when there is no draft. `url` must pass `is_web_url`. Raises Cancelled when you set
@@ -166,9 +240,19 @@ class Reader:
         sightings = story.sightings if story else ()
         return [Link(names[s.site_id], s.discussion_url) for s in sightings if s.discussion_url]
 
+    def _read_snapshots(self) -> dict[str, Snapshot]:
+        return {site.id: self._snapshots.read(site.id) for site in self.sites}
+
     def _stories(self) -> list[Story]:
-        snapshots = [self._snapshots.read(site.id) for site in self.sites]
-        return rank.merge((s for snapshot in snapshots for s in (*snapshot.live, *snapshot.gone)), self.events.read())
+        return _merged(self._read_snapshots(), self.events.read())
+
+
+def _merged(snapshots: Mapping[str, Snapshot], marks: Marks) -> list[Story]:
+    return rank.merge((s for snapshot in snapshots.values() for s in (*snapshot.live, *snapshot.gone)), marks)
+
+
+def _errors(snapshots: Mapping[str, Snapshot]) -> dict[str, str]:
+    return {site_id: snapshot.error for site_id, snapshot in snapshots.items() if snapshot.error}
 
 
 def _starts_the_same(first: Article, second: Article) -> bool:

@@ -1,25 +1,15 @@
 import json
-from datetime import datetime
 from typing import Annotated
 
 import typer
 
-from smolreader import __version__
+from smolreader import __version__, labels, lists
 from smolreader.api import ConfigError, Reader, SitesError
-from smolreader.model import NoArticle, Site, Story
+from smolreader.model import NoArticle, Story
 from smolreader.rank import posted_at
 from smolreader.urls import is_web_url
 
 app = typer.Typer()
-
-_NO_ARTICLE = {
-    "unreachable": "No reply",
-    "blocked": "Blocked",
-    "too_big": "Page too big",
-    "not_html": "Not a web page",
-    "unreadable": "Cannot read the page",
-    "too_little_text": "No article text",
-}
 
 
 def _print_version(value: bool) -> None:
@@ -30,12 +20,22 @@ def _print_version(value: bool) -> None:
 
 @app.callback(invoke_without_command=True)
 def main(
+    context: typer.Context,
     version: Annotated[
         bool,
         typer.Option("--version", callback=_print_version, is_eager=True, help="Show the version and exit."),
     ] = False,
 ) -> None:
     """Read the sites you follow in the terminal."""
+    if context.invoked_subcommand is not None:
+        return
+    from smolreader.tui.app import run  # Slow to import, and the other commands do not need it.
+
+    try:
+        reader = Reader()
+    except SitesError as error:
+        raise _fail(str(error)) from error
+    run(reader)
 
 
 @app.command("list")
@@ -60,7 +60,10 @@ def list_stories(
     if as_json:
         typer.echo(json.dumps([_story_json(story) for story in stories], ensure_ascii=False, indent=2))
         return
-    rows = [(_tags(story, sites), _age(posted_at(story), reader.now()), story.sightings[0].title) for story in stories]
+    rows = [
+        (lists.tags(story, sites.values()), labels.age(posted_at(story), reader.now()), story.sightings[0].title)
+        for story in stories
+    ]
     width = max((len(tags) for tags, _, _ in rows), default=0)
     for tags, age, title in rows:
         typer.echo(f"{tags:{width}}  {age:>4}  {title}")
@@ -75,7 +78,7 @@ def save(url: Annotated[str, typer.Argument(help="The address of the article.", 
         reader = Reader()
         found = reader.read(url)
         if isinstance(found, NoArticle):
-            raise _fail(f"{_NO_ARTICLE[found.reason]}: {url}")
+            raise _fail(f"{labels.NO_ARTICLE[found.reason]}: {url}")
         typer.echo(reader.save(found.key))
     except (SitesError, ConfigError, OSError) as error:
         raise _fail(str(error)) from error
@@ -84,17 +87,6 @@ def save(url: Annotated[str, typer.Argument(help="The address of the article.", 
 def _fail(message: str) -> typer.Exit:
     typer.echo(message, err=True)
     return typer.Exit(1)
-
-
-def _tags(story: Story, sites: dict[str, Site]) -> str:
-    return " ".join(site.tag for site in sites.values() if any(s.site_id == site.id for s in story.sightings))
-
-
-def _age(then: datetime, now: datetime) -> str:
-    hours = int((now - then).total_seconds() // 3600)
-    if hours < 24:
-        return f"{hours}h"
-    return f"{hours // 24}d" if hours < 24 * 365 else f"{hours // (24 * 365)}y"
 
 
 def _story_json(story: Story) -> dict[str, object]:
