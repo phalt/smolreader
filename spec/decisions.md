@@ -265,6 +265,28 @@ Amends §5.7, §5.8, D16, D18.
 - The model must not guess if the author is a man or a woman. Without that rule, it wrote "he" about an author whose article does not say so. With the rule, it still did that in 1 of 6 tries.
 - Tried with Ollama 0.40.26 and `gemma4:e4b` on a cloud computer with 4 cores and no GPU: 35 s for an article of 370 words. Nobody has measured it on Paul's Mac.
 
+## D25. Getting an article again, and old drafts (Default, 2026-12-26)
+
+Amends §4, §5.4, D8, D16, D22.
+
+`R` in an article gets its page again.
+
+- `R` works in an article, not in the list. `?` shows it. The footer of the article has no room at 80 columns.
+- The old text stays until the new text is ready. You can read, highlight and write notes while the app gets the page. `Esc` stops the request.
+- When the page gives no article, the app says why and keeps the old text. It does not use the feed text here, because that is often only a part of the article.
+- When the new text has less than half of the words, the app asks before it replaces the old text. Some sites answer with a bot check or a paywall and HTTP 200.
+- The app looks for the quote of each highlight in the plain text of the new blocks. When the quote is there more than one time, the app takes the place nearest to the old block. The highlight keeps its ID and its note.
+- A quote that is not in the new text gets block 0, the number for text that is not in the article. The panel lists it under `Not found`, with its note. The saved file lists it with no link. A later `R` looks for it again.
+- The app also looks for the quotes when it opens a draft, if a highlight is not at its place. So a crash between the write of the article and the write of the highlights breaks nothing.
+- The summary and the tags stay. `t` makes a new summary.
+- The vault changes only when you press `s`. D9 applies: a file that you edited keeps its old article.
+
+The app removes old drafts when it starts.
+
+- The app deletes a draft 30 days after you last opened or changed it. It deletes only what it can get again.
+- These keep a draft: a highlight, a note, a summary, a tag, a save to the vault, and Later. A summary and tags count because you asked for them, and because the app cannot tell a tag that you typed from a tag of the model. A saved article counts because the Saved list opens its draft.
+- A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22).
+
 ## Open questions
 
 None.
