@@ -241,10 +241,10 @@ Amends §5.5, §5.6, D19.
 
 Amends §5.4, D3.
 
-- `pydefuddle` must give the same output as Defuddle, and Defuddle keeps some menus. An example is `<div class="nav">` in a table cell, on the oss-security pages. So the fix is in `extract.py`, not in `pydefuddle`.
-- A block goes when its class or id is the name of a menu, such as `nav`, `navbar` or `main-menu`, it has three or more links, and links are 60% or more of its text.
+- Defuddle keeps some menus, such as the `<div class="nav">` in a table cell on the oss-security pages. `pydefuddle` must match Defuddle, so `extract.py` removes these menus.
+- `extract.py` removes a block that has the name of a menu as its class or id, such as `nav`, `navbar` or `main-menu`. The block must also have three or more links, and links must be 60% or more of its text.
 - A feed entry keeps all its text.
-- The rule changes no output for the 250 test pages of Defuddle. Only two of those pages have a block that it removes.
+- The rule removed a block in two of the 250 test pages of Defuddle, and the output of all 250 stayed the same.
 - A menu with another name can still get through.
 
 ## Open questions
