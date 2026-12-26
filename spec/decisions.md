@@ -271,21 +271,22 @@ Amends §4, §5.4, D8, D16, D22.
 
 `R` in an article gets its page again.
 
-- `R` works in an article, not in the list. `?` shows it. The footer of the article has no room at 80 columns.
-- The old text stays until the new text is ready. You can read, highlight and write notes while the app gets the page. `Esc` stops the request.
+- `R` works in an article, not in the list. `?` shows it. The footer of the article has no room for it at 80 columns.
+- The old text stays until the new text is ready. You can read, highlight and write notes while the app gets the page. `Esc` stops the request, in the same place as a summary (D24). Only one of `t` and `R` runs at a time.
 - When the page gives no article, the app says why and keeps the old text. It does not use the feed text here, because that is often only a part of the article.
-- When the new text has less than half of the words, the app asks before it replaces the old text. Some sites answer with a bot check or a paywall and HTTP 200.
-- The app looks for the quote of each highlight in the plain text of the new blocks. When the quote is there more than one time, the app takes the place nearest to the old block. The highlight keeps its ID and its note.
-- A quote that is not in the new text gets block 0, the number for text that is not in the article. The panel lists it under `Not found`, with its note. The saved file lists it with no link. A later `R` looks for it again.
-- The app also looks for the quotes when it opens a draft, if a highlight is not at its place. So a crash between the write of the article and the write of the highlights breaks nothing.
+- The app keeps the old text and shows `R: replace` when the new text has less than half of the words, or another title. Some sites answer with a bot check, a paywall or their home page, and with HTTP 200. A second `R` replaces the text, and `Esc` keeps the old one.
+- The quote of a highlight says where it is. The stored position is only the place to look first. When the quote is not there, the app looks in the plain text of all blocks and takes the place nearest to the old block. Two highlights never get the same place. The highlight keeps its ID and its note.
+- The app does this each time that it opens or saves a draft. So `R` replaces one file, and a crash breaks nothing.
+- A quote that is not in the text gets block 0, the number for text that is not in the article. The panel lists it under `Not found`, with its note. The saved file lists it with no link. A later `R` looks for it again. No key removes it.
 - The summary and the tags stay. `t` makes a new summary.
 - The vault changes only when you press `s`. D9 applies: a file that you edited keeps its old article.
+- On a page that the app could not read, `R` tries again.
 
 The app removes old drafts when it starts.
 
-- The app deletes a draft 30 days after you last opened or changed it. It deletes only what it can get again.
+- The app deletes a draft 30 days after you last opened or changed it.
 - These keep a draft: a highlight, a note, a summary, a tag, a save to the vault, and Later. A summary and tags count because you asked for them, and because the app cannot tell a tag that you typed from a tag of the model. A saved article counts because the Saved list opens its draft.
-- A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22).
+- A line in `highlights.jsonl` that the app cannot read also keeps the draft, because it can have a note (D22). A file that is not from smolreader also keeps it.
 
 ## Open questions
 
