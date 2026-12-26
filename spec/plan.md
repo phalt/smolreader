@@ -110,6 +110,6 @@ Paul can use the app every day after R4: refresh, read, save. The plan was to us
 ## R8. Settings and doctor
 
 - [x] The settings screen changes the vault, theme, model and mascot. `smolreader doctor` checks the vault, the sites and Ollama. The real app does this in `tests/e2e/test_settings.py`, at three sizes, and in `tests/e2e/test_doctor.py`. Both also ran with Ollama 0.40.26 in a cloud session.
-- [ ] Paul approves the screenshots.
+- [x] Paul approves the screenshots (2026-12-26, PR 16).
 - [ ] Live: a clean install on Paul's Mac with `uv tool install`.
 - [x] Perf: the app opens from stored files in under 0.5 s. Measured 0.43 s with 4 sites and 120 articles (median of 11 runs) in a cloud session. With 20 sites and 520 articles it is 0.49 s, and the slowest run is 0.52 s (D26).
