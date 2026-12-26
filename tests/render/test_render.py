@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -169,6 +170,29 @@ def test_a_section():
     )
     assert render_section(SAVED, "", highlights[1:]) == "\n## Added 2026-12-24\n\n### Highlights\n\n- one\n"
     assert render_section(SAVED, "General.", []) == "\n## Added 2026-12-24\n\n### Notes\n\nGeneral.\n"
+
+
+def test_a_section_with_a_summary_and_tags():
+    assist = Assist("Short.", ("sqlite", "dev/tools"), "gemma4:e4b")
+    assert render_section(SAVED, "General.", [], assist) == (
+        "\n## Added 2026-12-24\n\n### Summary\n\n> Written by gemma4:e4b. Short.\n\n"
+        "### Tags\n\n#sqlite #dev/tools\n\n### Notes\n\nGeneral.\n"
+    )
+    assert render_section(SAVED, "", [], replace(assist, summary="")) == (
+        "\n## Added 2026-12-24\n\n### Tags\n\n#sqlite #dev/tools\n"
+    )
+
+
+def test_a_summary_is_text_and_not_markdown():
+    assist = Assist(
+        "Use #tags and [[links]]. ==Marks== and %%hidden%% <b>text</b>\n# Head\n- *a* `b` ^[c]", (), "org/a_b"
+    )
+    quote = (
+        r"> Written by org/a\_b. Use \#tags and \[\[links\]\]. \==Marks\== and \%%hidden\%% \<b>text\</b> "
+        r"\# Head - \*a\* \`b\` ^\[c\]"
+    )
+    assert f"\n## Summary\n\n{quote}\n\n" in render_note(Draft(article(), assist=assist), SAVED, NO_TEMPLATES)
+    assert f"\n### Summary\n\n{quote}\n" in render_section(SAVED, "", [], assist)
 
 
 def test_your_template_replaces_the_built_in_one(tmp_path):

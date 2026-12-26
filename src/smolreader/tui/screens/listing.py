@@ -18,9 +18,8 @@ from smolreader.tui.screens.base import ArticleKeys
 from smolreader.tui.theme import colors
 from smolreader.tui.widgets.lists import Articles, Sidebar
 from smolreader.tui.widgets.picker import Picker
-from smolreader.tui.widgets.smol import Mood, Smol
+from smolreader.tui.widgets.smol import CHEER_S, Mood, Smol
 
-CHEER_S = 3
 KEYS = "Enter: read  s: save  d: discuss  x: hide  l: later  a: add  /: find  ?: help"
 SITE_KEYS = "Enter: articles  r: refresh  a: add site  ?: help  q: quit"
 SAVED_KEYS = "Enter: read  s: save  e: edit file  d: discuss  /: find  ?: help"

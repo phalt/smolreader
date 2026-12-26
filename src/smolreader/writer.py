@@ -6,6 +6,7 @@
 import os
 import re
 import shutil
+from dataclasses import replace
 from datetime import date
 from itertools import count
 from pathlib import Path
@@ -89,9 +90,11 @@ class Writer:
 
     def _add_section(self, draft: Draft, last: SaveRecord, today: date, old: bytes) -> Path:
         added = last.contents.new_in(Contents.of(draft))
-        if not (added.note or added.highlights):
+        if added == Contents("", {}):
             return last.path
-        section = render_section(today, added.note, [h for h in draft.highlights if h.id in added.highlights])
+        highlights = [h for h in draft.highlights if h.id in added.highlights]
+        assist = replace(draft.assist, summary=added.summary, tags=added.tags) if draft.assist else None
+        section = render_section(today, added.note, highlights, assist)
         data = (b"" if old.endswith(b"\n") else b"\n") + section.encode()
         contents = last.contents.plus(added)
         started = SaveRecord(

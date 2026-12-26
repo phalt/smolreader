@@ -12,7 +12,7 @@ from jinja2 import ChoiceLoader, Environment, FileSystemLoader, PackageLoader, S
 
 from smolreader.blocks import to_blocks
 from smolreader.config.file import ConfigError
-from smolreader.model import Highlight
+from smolreader.model import Assist, Highlight
 from smolreader.render.article import block_id, in_text_order, one_line, quoted, with_highlights
 from smolreader.store.drafts import Draft, Link
 
@@ -43,23 +43,27 @@ def render_note(draft: Draft, saved: date, template_dir: Path) -> str:
         published=article.published,
         saved=saved.isoformat(),
         links=draft.links,
-        model=draft.assist.model if draft.assist else "",
-        summary=draft.assist.summary.strip() if draft.assist else "",
-        tags=draft.assist.tags if draft.assist else (),
         note=draft.note.strip(),
         highlights=[HighlightLine.of(highlight, in_article) for highlight in in_text_order(draft.highlights)],
         article=with_highlights(article.markdown, draft.highlights),
+        **_of_model(draft.assist),
     )
 
 
-def render_section(added: date, note: str, highlights: Sequence[Highlight]) -> str:
+def render_section(added: date, note: str, highlights: Sequence[Highlight], assist: Assist | None = None) -> str:
     return _render(
         None,
         "section.md.j2",
         added=added.isoformat(),
         note=note.strip(),
         highlights=[HighlightLine.of(highlight) for highlight in in_text_order(highlights)],
+        **_of_model(assist),
     )
+
+
+def _of_model(assist: Assist | None) -> dict[str, object]:
+    assist = assist or Assist("", (), "")
+    return {"model": assist.model, "summary": assist.summary.strip(), "tags": assist.tags}
 
 
 def _render(template_dir: Path | None, template: str, **context: object) -> str:

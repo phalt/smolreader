@@ -4,12 +4,15 @@ import asyncio
 import sys
 import tempfile
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from textual.pilot import Pilot
+from textual.widgets import Input, TextArea
 
 from smolreader.tui.app import ReaderApp
-from tests.demo import NOW, DemoReader, add_notes, write_home
+from tests.demo import NOW, SUMMARY, DemoReader, add_notes, write_home
+from tests.ollama import FakeOllama, answer, fake_ollama, use_ollama
 from tests.tui.svg import glyphs_to_shapes
 
 SIZES = [(80, 24), (100, 30), (160, 45)]
@@ -30,6 +33,10 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "note": ([*OPEN, "n"], True),
     "note-article": ([*OPEN, "n", "tab", "v"], True),
     "remove": ([*OPEN, "v", "j", "h"], True),
+    "summary-running": ([*OPEN, "t"], False),
+    "summary": ([*OPEN, "t"], False),
+    "summary-failed": ([*OPEN, "t"], False),
+    "tags": ([*OPEN, "T"], True),
     "help": (["question_mark"], False),
     "add": (["a"], False),
     "add-loading": (["a", *"slow.example", "enter"], False),
@@ -40,6 +47,11 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
 }
 """The keys from the start of the app, and whether the article has notes and a summary."""
 
+REPLIES: dict[str, FakeOllama] = {
+    "summary-running": FakeOllama(silent=True),
+    "summary-failed": FakeOllama(status=404, lines=[{"error": "model not found"}]),
+}
+
 
 async def settle(pilot: Pilot) -> None:
     """Waits for the threads that read files."""
@@ -49,16 +61,21 @@ async def settle(pilot: Pilot) -> None:
 
 async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
     keys, notes = SCREENS[name]
-    with tempfile.TemporaryDirectory() as home:
+    reply = REPLIES.get(name, FakeOllama(lines=answer(SUMMARY, ["sqlite", "databases"])))
+    with tempfile.TemporaryDirectory() as home, fake_ollama(replace(reply)) as ollama:
         config, data = Path(home) / "config", Path(home) / "data"
         write_home(config, data)
+        (config / "config.toml").write_text("[mascot]\nanimate = false\n")
+        use_ollama(config, ollama.url)
         if notes:
             add_notes(data)
         app = ReaderApp(DemoReader(config, data, lambda: NOW))
-        async with app.run_test(size=size) as pilot:
+        async with app.run_test(size=size, notifications=True) as pilot:
             await settle(pilot)
             for key in keys:
                 await pilot.press(key)
+                for box in (*app.screen.query(Input), *app.screen.query(TextArea)):
+                    box.cursor_blink = False
                 await settle(pilot)
             path = out / f"{name}-{size[0]}x{size[1]}.svg"
             path.write_text(glyphs_to_shapes(app.export_screenshot(title="smolreader")), encoding="utf-8")

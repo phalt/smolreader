@@ -1,7 +1,6 @@
 """Each highlight and note key in each state: no cursor, a cursor, a selection with keys, and a mouse selection."""
 
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from rich.cells import cell_len
@@ -10,25 +9,14 @@ from textual.selection import Selection
 from textual.widgets import Static, TextArea
 
 from smolreader.model import Highlight
-from smolreader.store.drafts import Draft, Drafts
+from smolreader.store.drafts import Drafts
 from smolreader.tui.screens.article import ArticleScreen
 from smolreader.tui.screens.confirm import ConfirmScreen
 from smolreader.tui.widgets.notes import NotesPanel
 from smolreader.tui.widgets.reading import ReadingView
-from smolreader.urls import url_key
-from tests.demo import ARTICLE, QUOTE, STORIES, add_notes
+from tests.demo import ARTICLE, QUOTE, add_notes
 
 FIRST = "I have shipped the same boring database for nine years."
-
-
-@pytest.fixture
-def draft(tmp_path: Path):
-    def load() -> Draft:
-        found = Drafts(tmp_path / "data").load(url_key(STORIES[0][1]))
-        assert found
-        return found
-
-    return load
 
 
 def at(article: ReadingView) -> str | None:

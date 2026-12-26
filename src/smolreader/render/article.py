@@ -7,8 +7,9 @@ from smolreader.model import Highlight
 
 TITLE_LENGTH = 60
 
-# A quote is plain text, so Obsidian must not read these as Markdown. A `#` can also make a tag.
-_MARKDOWN = re.compile(r"([\\`*_\[\]<~$#]|==|^[>+-])")
+# A quote and a summary are plain text, so Obsidian must not read these as Markdown. A `#` can also make a tag, and
+# `%%` hides text.
+_MARKDOWN = re.compile(r"([\\`*_\[\]<~$#]|==|%(?=%)|^[>+-])")
 _LIST_NUMBER = re.compile(r"^(\d+)([.)])")
 
 
@@ -25,8 +26,8 @@ def in_text_order(highlights: Sequence[Highlight]) -> list[Highlight]:
     return sorted(highlights, key=lambda highlight: (highlight.block, highlight.start))
 
 
-def one_line(quote: str) -> str:
-    return _LIST_NUMBER.sub(r"\1\\\2", _MARKDOWN.sub(r"\\\1", " ".join(quote.split())))
+def one_line(text: str) -> str:
+    return _LIST_NUMBER.sub(r"\1\\\2", _MARKDOWN.sub(r"\\\1", " ".join(text.split())))
 
 
 def quoted(text: str) -> str:

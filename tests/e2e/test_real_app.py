@@ -12,6 +12,7 @@ import pytest
 from tests.demo import STORIES
 from tests.e2e.sites import Web, environment
 from tests.e2e.terminal import Terminal
+from tests.ollama import FakeOllama, answer, use_ollama
 
 SIZES = [(80, 24), (100, 30), (160, 45)]
 FIRST, SECOND = "Writing a terminal emulator", "Why SQLite is enough for most things"
@@ -213,3 +214,33 @@ def test_highlight_write_notes_quit_and_save(home: Path, web: Web):
         ready(term)
         term.press("left", "down", "down")
         term.wait_for("Notes, ")
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_summary_and_your_tags_go_in_the_saved_file(home: Path, web: Web, ollama: FakeOllama, size: tuple[int, int]):
+    use_ollama(home / ".config/smolreader", ollama.url)
+    ollama.lines = answer("One file is enough.", ["sqlite", "queues"])
+    ollama.gate.clear()
+    with start(home, size) as term:
+        ready(term)
+        term.press("j", "enter")
+        term.wait_for("I have shipped the same boring database")
+        term.press("t")
+        term.wait_for("Esc: stop summary")
+        ollama.gate.set()
+        term.wait_for("t: summary")
+        assert article(term)[:4] == ["   Summary", "   One file is enough.", "", "   Article"]
+
+        term.press("T")
+        assert term.lines()[-1].startswith(" Tags  sqlite queues ")
+        assert term.lines()[-1].endswith("Enter: save  Esc: cancel")
+        term.press(" ", *"Boring", "enter", "G")
+        assert "   #sqlite #queues #Boring" in article(term)
+        assert all(len(line) <= size[0] for line in term.lines())
+
+        term.press("s")
+        term.wait_for("Saved: ")
+    [note] = home.glob("Documents/Obsidian Vaults/My Vault/Reading/Articles from the web/*.md")
+    text = note.read_text()
+    assert '\ntags: ["sqlite", "queues", "Boring"]\n' in text
+    assert "\n## Summary\n\n> Written by gemma4:e4b. One file is enough.\n\n## Article\n" in text

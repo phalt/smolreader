@@ -64,6 +64,14 @@ class Fields:
             return value
         raise self._error(key, f"must be true or false, got {type(value).__name__}")
 
+    def count(self, key: str, default: int) -> int:
+        value = self._get(key)
+        if value is None:
+            return default
+        if type(value) is int and value > 0:
+            return value
+        raise self._error(key, f"must be a whole number above 0, got {value!r}")
+
     def done(self) -> None:
         unknown = sorted(set(self._data) - self._seen)
         if unknown:

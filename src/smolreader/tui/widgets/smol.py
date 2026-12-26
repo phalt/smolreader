@@ -15,6 +15,7 @@ Mood = Literal["reading", "looking_up", "thinking", "done", "sleeping"]
 Script = list[tuple[str, int]]
 
 FRAME_S = 0.1
+CHEER_S = 3
 
 MOODS: dict[Mood, Script] = {
     "reading": [("read", 35), ("blink", 2), ("read", 25), ("turn1", 2), ("turn2", 2), ("turn3", 2), ("read", 30)],
@@ -111,6 +112,34 @@ def render(grid: Grid) -> Text:
 def bar_face(mood: Mood, tick: int = 0) -> Text:
     text = frame_at(FACES[mood], tick if look.animate else 0)
     return Text(text, Style(color=_on_background(Color.parse(MOCHA_COLOURS[look.colour])), bold=True))
+
+
+class Face(Static):
+    DEFAULT_CSS = "Face { width: 8; }"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._mood: Mood = "looking_up"
+        self._tick = self._cheers = 0
+        self._shown = ""
+
+    def on_mount(self) -> None:
+        self.set_interval(FRAME_S, self._advance)
+        self._advance()
+
+    def set_mood(self, mood: Mood) -> None:
+        self._mood, self._tick = mood, 0
+
+    def cheer(self) -> None:
+        self._cheers = round(CHEER_S / FRAME_S)
+
+    def _advance(self) -> None:
+        face = bar_face("done" if self._cheers else self._mood, self._tick)
+        self._tick += 1
+        self._cheers = max(0, self._cheers - 1)
+        if (key := f"{face.plain}{face.style}") != self._shown:
+            self._shown = key
+            self.update(face)
 
 
 class Smol(Static):

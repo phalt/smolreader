@@ -1,6 +1,7 @@
 """What the CLI and the TUI use. Nothing here prints."""
 
 import threading
+from collections import Counter
 from collections.abc import Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
@@ -9,6 +10,7 @@ from pathlib import Path
 
 from smolreader import adding, lists, paths, rank
 from smolreader.adding import Found, NotFound
+from smolreader.assist import AssistCall, Ollama
 from smolreader.config import THEMES, MascotConfig, Palette, load_themes
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
@@ -246,6 +248,22 @@ class Reader:
             raise ConfigError(f"No vault in {config_path(self._config_dir)}")
         writer = Writer(self._saves, config.vault, config.folder, self._config_dir / "templates")
         return writer.save(draft, self.now().astimezone().date())
+
+    def ollama(self) -> Ollama:
+        """Raises ConfigError when there is no model."""
+        ollama = load(self._config_dir).ollama
+        if ollama is None:
+            raise ConfigError(f"No model in {config_path(self._config_dir)}")
+        return ollama
+
+    def assist_call(self, article: Article) -> AssistCall:
+        """The request for a summary and tags. It does not start. Raises ConfigError when there is no model."""
+        return AssistCall(self.ollama(), article, self.known_tags())
+
+    def known_tags(self) -> tuple[str, ...]:
+        """The tags in your saved articles, the most used first. Of two that are used as often, the newest is first."""
+        saves = lists.last_saves(self._saves.records())
+        return tuple(tag for tag, _ in Counter(tag for save in saves for tag in save.contents.tags).most_common())
 
     def _discussions(self, story: Story | None) -> list[Link]:
         names = {site.id: site.name for site in self.sites}
