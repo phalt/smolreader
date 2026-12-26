@@ -1,14 +1,16 @@
-"""Reads `sites.toml`, which people edit by hand. Each error names the site and the key."""
+"""Reads `sites.toml`, which people edit by hand, and adds a site to it. Each error names the site and the key."""
 
 import re
+from collections.abc import Iterable
 from pathlib import Path
 
 import tomlkit
 from tomlkit.exceptions import TOMLKitError
 
 from smolreader.model import Site
+from smolreader.store.files import write_atomic
 from smolreader.text import clean_line
-from smolreader.urls import is_web_url
+from smolreader.urls import is_web_url, url_key
 
 DEFAULT_LIMIT = 30
 MAX_TAG = 3
@@ -26,10 +28,44 @@ def sites_path(config_dir: Path) -> Path:
 
 def load_sites(config_dir: Path) -> tuple[Site, ...]:
     path = sites_path(config_dir)
+    return _sites(_read(path), path)
+
+
+def with_feed(sites: Iterable[Site], url: str) -> Site | None:
+    return next((site for site in sites if url_key(site.url) == url_key(url)), None)
+
+
+def append_site(config_dir: Path, site: Site) -> None:
+    """Keeps every byte that is in the file. The new entry has no limit, so the site must have the default one. When
+    this raises SitesError, the file did not change.
+    """
+    path = sites_path(config_dir)
+    new = tomlkit.dumps({"site": [{"id": site.id, "name": site.name, "tag": site.tag, "url": site.url}]})
     try:
-        data = tomlkit.parse(path.read_text(encoding="utf-8")).unwrap()
+        old = _read(path)
+        if same := with_feed(_sites(old, path), site.url):
+            raise SitesError(f"Already added: {same.name}")
+        gap = b"" if not old else b"\n" if old.endswith(b"\n") else b"\n\n"
+        data = old + gap + new.encode()
+        try:
+            _sites(data, path)
+        except SitesError as error:
+            raise SitesError(f"{path}: write each site as [[site]]") from error
+        write_atomic(path.resolve(), data)  # The file can be a link to a file in another folder.
+    except OSError as error:
+        raise SitesError(str(error)) from error
+
+
+def _read(path: Path) -> bytes:
+    try:
+        return path.read_bytes()
     except FileNotFoundError:
-        return ()
+        return b""
+
+
+def _sites(content: bytes, path: Path) -> tuple[Site, ...]:
+    try:
+        data = tomlkit.parse(content.decode("utf-8")).unwrap()
     except (TOMLKitError, UnicodeDecodeError) as error:
         raise SitesError(f"{path}: {error}") from error
     if unknown := sorted(data.keys() - {"site"}):

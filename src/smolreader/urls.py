@@ -22,6 +22,18 @@ def is_web_url(url: str) -> bool:
     return parts.scheme in _DEFAULT_PORTS and bool(parts.hostname)
 
 
+def web_address(typed: str) -> str | None:
+    """The address that a person means. `example.com/feed` has no scheme, so it gets https."""
+    text = typed.strip()
+    if " " in text or not text.isprintable():
+        return None
+    if "://" not in text:
+        if "@" in text.partition("/")[0]:
+            return None
+        text = f"https://{text}"
+    return text if is_web_url(text) else None
+
+
 def url_key(url: str) -> UrlKey:
     """The same key for two addresses of one page. `url` must pass `is_web_url`."""
     parts = urlsplit(url)
