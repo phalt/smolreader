@@ -1,6 +1,18 @@
 import pytest
 
-from smolreader.highlights import Range, around, stops, whole_letters, with_note, with_parts, with_word, without
+from smolreader.highlights import (
+    NOT_FOUND,
+    Range,
+    around,
+    in_order,
+    placed,
+    stops,
+    whole_letters,
+    with_note,
+    with_parts,
+    with_word,
+    without,
+)
 from smolreader.model import Highlight
 from smolreader.prose import plain, to_prose
 
@@ -109,3 +121,51 @@ def test_an_empty_note_goes_and_the_highlight_stays():
     assert [h.note for h in noted] == [None, "Steal this."]
     assert with_note(noted, "b", " \n") == old
     assert without(old, [old[0]]) == (old[1],)
+
+
+def where(highlights: tuple[Highlight, ...]) -> list[tuple[str, int, int]]:
+    return [(h.id, h.block, h.start) for h in highlights]
+
+
+def test_a_highlight_goes_with_its_quote_and_keeps_its_id_and_note():
+    old = highlight("a", 9, 20, "mine")
+    assert placed([old], {1: TEXT}) == (old,)
+    assert placed([old], {1: "New.", 2: f"More. {TEXT}"}) == (Highlight("a", 2, 15, 26, old.quote, "mine"),)
+    assert placed([old], {1: f"One. {TEXT}"}) == (Highlight("a", 1, 14, 25, old.quote, "mine"),)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        pytest.param(4, 5, id="nearest"),
+        pytest.param(3, 1, id="first-of-two-as-near"),
+    ],
+)
+def test_a_quote_that_is_there_more_than_once(old: int, new: int):
+    texts = {1: "Yes. Yes.", 2: "No.", 3: "No.", 4: "No.", 5: "Yes."}
+    assert where(placed([Highlight("a", old, 0, 4, "Yes.")], texts)) == [("a", new, 0)]
+
+
+def test_two_highlights_never_get_one_place():
+    first, second, third = (Highlight(id, block, 0, 4, "Yes.") for id, block in (("a", 1), ("b", 2), ("c", 3)))
+    texts = {1: "No.", 2: "Yes.", 3: "Yes. Yes."}
+    assert where(placed([first, second], texts)) == [("a", 3, 0), ("b", 2, 0)]
+    assert where(placed([third, second, first], texts)) == [("c", 3, 0), ("b", 2, 0), ("a", 3, 5)]
+    lost = placed([first, second, third], {1: "Yes."})
+    assert where(lost) == [("a", 1, 0), ("b", NOT_FOUND, 0), ("c", NOT_FOUND, 0)]
+
+    whole, inside = Highlight("a", 4, 0, 12, "Yes. And no."), Highlight("b", 4, 5, 12, "And no.")
+    assert where(placed([inside, whole], {1: whole.quote})) == [("b", NOT_FOUND, 5), ("a", 1, 0)]
+
+
+def test_a_lost_highlight_comes_last_and_can_come_back():
+    old = (highlight("a", 9, 20, "mine"), highlight("b", 0, 8, block=2))
+    lost = placed(old, {1: "New.", 2: TEXT[:8]})
+    assert where(lost) == [("a", NOT_FOUND, 9), ("b", 2, 0)]
+    assert [h.id for h in in_order(lost)] == ["b", "a"]
+    assert placed(lost, {1: "New.", 2: TEXT[:8]}) == lost
+    assert placed(lost, {1: TEXT, 2: TEXT}) == old
+
+
+def test_a_highlight_with_no_quote_is_not_found():
+    assert where(placed([Highlight("a", 7, 0, 3, "")], {1: TEXT})) == [("a", NOT_FOUND, 0)]

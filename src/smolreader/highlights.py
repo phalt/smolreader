@@ -19,6 +19,9 @@ _SHORT_BEFORE_NUMBER = re.compile(r"(?<!\w)(?:Figs?|Nos?|Eq|Sec|Ch|Vol|pp?)\.$",
 # Japanese and Chinese have no spaces, so each letter is a word.
 _WORD = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]|[^\s\u3040-\u30ff\u3400-\u9fff]+")
 
+NOT_FOUND = 0
+"""The block of a highlight whose quote is not in the article. The blocks of an article start at 1."""
+
 
 @dataclass(frozen=True, order=True)
 class Range:
@@ -80,8 +83,39 @@ def with_word(text: str, selected: Range, by: int) -> Range:
 
 
 def in_order(highlights: Iterable[Highlight]) -> list[Highlight]:
-    """The order of the text."""
-    return sorted(highlights, key=lambda highlight: (highlight.block, highlight.start))
+    """The order of the text, and then the ones that are not in it."""
+    return sorted(highlights, key=lambda h: (h.block == NOT_FOUND, h.block, h.start))
+
+
+def placed(highlights: Iterable[Highlight], texts: Mapping[int, str]) -> tuple[Highlight, ...]:
+    """Puts each highlight on its quote, because the article can have a new text. `texts` has the text of each block.
+    The ones that are on their quote stay, and each other one gets the nearest place that is free.
+    """
+    found = list(highlights)
+    moved = [index for index, highlight in enumerate(found) if not _is_on_quote(highlight, texts)]
+    taken = [highlight for index, highlight in enumerate(found) if index not in moved]
+    for index in sorted(moved, key=lambda index: (found[index].block, found[index].start)):
+        old = found[index]
+        free = (part for part in _places(old, texts) if not touched(taken, part))
+        part = next(free, Range(NOT_FOUND, old.start, old.end))
+        found[index] = replace(old, block=part.block, start=part.start, end=part.end)
+        taken.append(found[index])
+    return tuple(found)
+
+
+def _is_on_quote(highlight: Highlight, texts: Mapping[int, str]) -> bool:
+    text = texts.get(highlight.block, "")
+    return bool(highlight.quote) and text[highlight.start : highlight.end] == highlight.quote
+
+
+def _places(highlight: Highlight, texts: Mapping[int, str]) -> Iterator[Range]:
+    """Each place that has the quote, the nearest block first."""
+    quote = highlight.quote
+    for block in sorted(texts, key=lambda block: (abs(block - highlight.block), block)):
+        start = texts[block].find(quote) if quote else -1
+        while start >= 0:
+            yield Range(block, start, start + len(quote))
+            start = texts[block].find(quote, start + 1)
 
 
 def touched(highlights: Iterable[Highlight], part: Range) -> list[Highlight]:

@@ -7,7 +7,7 @@ from pathlib import Path
 from smolreader.adding import Found, NotFound
 from smolreader.api import Reader
 from smolreader.fetch import Page
-from smolreader.model import Article, Assist, Highlight, Sighting, Site
+from smolreader.model import Article, Assist, Extraction, Highlight, NoArticle, Sighting, Site
 from smolreader.store.drafts import Drafts, Link
 from smolreader.store.events import EventLog
 from smolreader.store.snapshots import Snapshot, SnapshotStore
@@ -164,6 +164,13 @@ NEW_SITES = {
 
 class DemoReader(Reader):
     gate = threading.Event()
+    page: Article | None = None
+    """What `R` gets. None never comes."""
+
+    def get_again(self, article: Article, cancel: threading.Event) -> Extraction:
+        if self.page is None:
+            self.gate.wait(5)
+        return self.page or NoArticle("unreachable")
 
     def discover(self, address: str) -> Found | NotFound:
         if address not in NEW_SITES:

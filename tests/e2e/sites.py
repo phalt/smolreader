@@ -24,7 +24,7 @@ class Web(ThreadingHTTPServer):
         self.broken: set[str] = set()
         """The IDs of the sites that give an error."""
         self.slow: set[str] = set()
-        """The paths that reply after 30 seconds."""
+        """The paths that never reply. They close the connection after 30 seconds."""
         self.pages: dict[str, str] = {}
         self.asked: list[str] = []
 
@@ -60,6 +60,7 @@ class Handler(BaseHTTPRequestHandler):
         web.asked.append(self.path)
         if self.path in web.slow:
             time.sleep(30)
+            return
         site_id = self.path.removeprefix("/feed/")
         if site_id in web.broken:
             self.send_error(503)

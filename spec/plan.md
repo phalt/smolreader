@@ -17,6 +17,7 @@ This plan turns [handoff.md](handoff.md) and [decisions.md](decisions.md) into P
 | R6 | Add sites in the app | R4 | yes, screens |
 | R7 | Summary and tags | R5 | yes, screens and summaries |
 | R8 | Settings and doctor | R7 | yes, screens |
+| R9 | Get an article again, remove old drafts | R7 | yes, screens |
 
 ### Work in parallel
 
@@ -113,3 +114,14 @@ Paul can use the app every day after R4: refresh, read, save. The plan was to us
 - [x] Paul approves the screenshots (2026-12-26, PR 16).
 - [ ] Live: a clean install on Paul's Mac with `uv tool install`.
 - [x] Perf: the app opens from stored files in under 0.5 s. Measured 0.43 s with 4 sites and 120 articles (median of 11 runs) in a cloud session. With 20 sites and 520 articles it is 0.49 s, and the slowest run is 0.52 s (D26).
+
+## R9. Get an article again, and old drafts
+
+R3 did not build these two parts of §4 and §5.4. D25 has the rules.
+
+- [x] Unit: a highlight goes with its quote, also when the quote is there two times or not at all (`tests/test_highlights.py`).
+- [x] Unit: a crash between the write of the article and the write of the highlights, and a save after `R` with an edited and an unedited file (`tests/test_again.py`).
+- [x] Unit: each thing that keeps an old draft, and a crash in a removal (`tests/test_old_drafts.py`).
+- [x] The real app at three sizes: `R`, a page that can be another one, `Not found`, save, and a start with an old draft.
+- [x] Live: `R` removes the menu from the oss-security article, from a cloud session.
+- [x] Paul approves the screenshots (2026-12-26, PR 17).

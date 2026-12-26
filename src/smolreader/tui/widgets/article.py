@@ -1,6 +1,7 @@
 """The article in the reader. A mouse selection gives `Offset(position in Prose.text, index in the list of Prose)`."""
 
 from collections.abc import Iterable, Iterator, Mapping, Sequence
+from dataclasses import replace
 
 from rich.cells import cell_len, split_graphemes
 from rich.segment import Segment
@@ -67,6 +68,7 @@ class ArticleView(ScrollView, can_focus=True):
         same, place = proses == self.proses, self._place()
         if not same:
             self.selected = self._moved(self.selected, proses)
+            place, self._kept = self._near(place, proses), None
         self.proses = proses
         by_block: dict[int, list[Highlight]] = {}
         for highlight in highlights:
@@ -83,6 +85,16 @@ class ArticleView(ScrollView, can_focus=True):
         numbers = [(end, self.proses[end.y].number) for end in selection or () if end is not None]
         ends = [Offset(end.x, at[number]) for end, number in numbers if number]
         return Selection(*ends) if len(ends) == 2 else None
+
+    def _near(self, place: tuple[Range, int] | None, proses: Sequence[Prose]) -> tuple[Range, int] | None:
+        """In a new article, the text that you read can have another number. It can also be gone."""
+        texts = {prose.number: prose.text for prose in proses if prose.number}
+        if not place or not texts:
+            return None
+        at, row = place
+        read = self.text_of(at.block)
+        same = [number for number, text in texts.items() if text == read]
+        return replace(at, block=min(same or texts, key=lambda number: abs(number - at.block))), row
 
     def on_resize(self, event: Resize) -> None:
         place = self._place()

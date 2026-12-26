@@ -4,51 +4,36 @@ from dataclasses import replace
 from textual.binding import Binding
 
 from smolreader import labels
-from smolreader.api import ConfigError, Reader
+from smolreader.api import ConfigError
 from smolreader.assist import AssistCall, Assisted, AssistFailed, clean_tags, with_tags_of
 from smolreader.model import Assist
-from smolreader.store.drafts import Draft
-from smolreader.tui.screens.base import ArticleKeys
 from smolreader.tui.screens.line import LineScreen
+from smolreader.tui.screens.open import OpenArticle
 from smolreader.tui.widgets.reading import ReadingView
 
 
-class SummaryKeys(ArticleKeys):
+class SummaryKeys(OpenArticle):
     BINDINGS = [Binding("t", "summary"), Binding("T", "tags")]
 
-    def __init__(self, reader: Reader) -> None:
-        super().__init__(reader)
-        self.call: AssistCall | None = None
-
-    @property
-    def draft(self) -> Draft | None:
-        raise NotImplementedError
-
-    def call_changed(self) -> None:
-        raise NotImplementedError
-
     def set_assist(self, assist: Assist) -> None:
-        raise NotImplementedError
-
-    def on_unmount(self) -> None:
-        self._cancel()
+        if self.draft:
+            draft = replace(self.draft, assist=assist)
+            self.store(draft, lambda: self.reader.drafts.save_assist(draft.article.key, assist))
+            self.show_page()
 
     def action_summary(self) -> None:
-        if not self.draft or self.call:
+        if not self.draft or self.request:
             return
         try:
-            self.call = call = self.reader.assist_call(self.draft.article)
+            call = self.reader.assist_call(self.draft.article)
         except ConfigError as error:
             self.main.say(str(error), error=True)
             return
-        self.call_changed()
-        self.main.in_background(call.run, lambda result: self._ended(call, result))
+        self.start_request(call, call.run, lambda result: self._ended(call, result))
 
     def _ended(self, call: AssistCall, result: Assisted) -> None:
-        if self.call is not call or not self.draft:
+        if not self.draft:
             return
-        self.call = None
-        self.call_changed()
         if isinstance(result, AssistFailed):
             ollama = call.ollama
             self.main.say(labels.no_summary(result.reason, result.detail, ollama.model, ollama.base_url), error=True)
@@ -56,15 +41,6 @@ class SummaryKeys(ArticleKeys):
         self.set_assist(with_tags_of(result, self.draft.assist))
         if self.query_one(ReadingView).scroll_offset.y:
             self.main.say("Summary ready")
-
-    def stop_summary(self) -> None:
-        self._cancel()
-        self.call_changed()
-
-    def _cancel(self) -> None:
-        if self.call:
-            self.call.cancel()
-            self.call = None
 
     def action_tags(self) -> None:
         if self.draft:

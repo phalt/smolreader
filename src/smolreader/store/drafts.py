@@ -2,13 +2,20 @@
 
 import hashlib
 import json
-from collections.abc import Sequence
+import os
+import re
+from collections.abc import Callable, Collection, Sequence
+from contextlib import suppress
 from dataclasses import asdict, dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from smolreader.model import Article, Assist, Highlight, UrlKey
-from smolreader.store.files import write_atomic
+from smolreader.store.files import left_from, write_atomic
+
+_FILES = {"article.json", "highlights.jsonl", "note.md", "assist.json"}
+_ID = re.compile(r"[0-9a-f]{16}")
 
 
 @dataclass(frozen=True)
@@ -89,8 +96,42 @@ class Drafts:
     def save_assist(self, key: UrlKey, assist: Assist) -> None:
         self._write(key, "assist.json", json.dumps(asdict(assist), ensure_ascii=False, indent=2))
 
+    def mark_opened(self, key: UrlKey, now: datetime) -> None:
+        with suppress(OSError):
+            os.utime(self._root / draft_id(key) / "article.json", (now.timestamp(), now.timestamp()))
+
+    def remove_old(self, last: datetime, keep: Callable[[Draft], bool]) -> None:
+        """Deletes each draft that you did not open or change after `last`, when nothing in it is yours. The article is
+        the last file to go, so the next run can end what a crash stopped.
+        """
+        for folder in list(self._root.glob("*")):
+            if not _ID.fullmatch(folder.name):
+                continue
+            files = {path.name: path for path in folder.iterdir()}
+            if any(path.stat().st_mtime > last.timestamp() for path in files.values()) or _has_yours(folder, files):
+                continue
+            draft = self._load(folder)
+            is_broken = draft is None and "article.json" in files
+            if is_broken:
+                continue
+            if draft and keep(draft):
+                continue
+            for name in sorted(files, key=lambda name: name == "article.json"):
+                files[name].unlink()
+            folder.rmdir()
+
     def _write(self, key: UrlKey, name: str, text: str) -> None:
         write_atomic(self._root / draft_id(key) / name, text.encode())
+
+
+def _has_yours(folder: Path, names: Collection[str]) -> bool:
+    """Also when the app cannot read it."""
+    if any((left_from(name) or name) not in _FILES and name != ".DS_Store" for name in names):
+        return True
+    if _lines(folder / "highlights.jsonl") or _lines(folder / "note.md"):
+        return True
+    assist = _assist(_read_json(folder / "assist.json"))
+    return bool(assist.summary.strip() or assist.tags) if assist else "assist.json" in names
 
 
 def _read(path: Path) -> bytes | None:

@@ -6,8 +6,9 @@ from textual.containers import Vertical, VerticalScroll
 from textual.message import Message
 from textual.widgets import Static, TextArea
 
-from smolreader.highlights import in_order
+from smolreader.highlights import NOT_FOUND, in_order
 from smolreader.store.drafts import Draft
+from smolreader.tui.page import NOTE_BAR
 from smolreader.tui.theme import colors
 
 
@@ -60,9 +61,18 @@ class NotesPanel(Vertical):
         text = Text(style=colors.foreground)
         if draft.note.strip():
             text.append("Note\n", f"bold {colors.bookmark}").append(f"{draft.note.strip()}\n\n")
-        if draft.highlights:
-            text.append(f"Highlights {len(draft.highlights)}\n", f"bold {colors.bookmark}")
-            text.append("\n\n".join(highlight.quote for highlight in in_order(draft.highlights)))
+        found = [highlight for highlight in in_order(draft.highlights) if highlight.block != NOT_FOUND]
+        if found:
+            text.append(f"Highlights {len(found)}\n", f"bold {colors.bookmark}")
+            text.append("\n\n".join(highlight.quote for highlight in found) + "\n\n")
+        if lost := [highlight for highlight in draft.highlights if highlight.block == NOT_FOUND]:
+            text.append(f"Not found {len(lost)}\n", f"bold {colors.bookmark}")
+            for highlight in lost:
+                text.append(f"{highlight.quote}\n")
+                if highlight.note:
+                    text.append(f"{NOTE_BAR}{highlight.note.strip()}\n", f"italic {colors.speaker}")
+                text.append("\n")
+        text.rstrip()
         self.query_one("#read", Static).update(text)
         self.set_class(bool(text), "shown")
 

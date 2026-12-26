@@ -57,6 +57,7 @@ uv run smolreader
 | `h` | highlight the sentence, the selection or the text that you selected with the mouse. On a highlight, remove it |
 | `i` `n` | write a note on that text, write the note for the whole article |
 | `t` `T` | get a summary and tags from Ollama, edit the tags |
+| `R` | get the page of the article again |
 | `s` | save the article in your vault |
 | `l` | put the article in Later, or take it out |
 | `a` | add a site |
@@ -156,6 +157,12 @@ uv run smolreader save <url> --summary
 ```
 
 When Ollama fails, smolreader saves the article without a summary and says why.
+
+## Get an article again
+
+Press `R` in an article to get its page again, for example after an update. Your notes, summary and tags stay. Each highlight goes with its quote, and the panel lists a quote that is not in the new text under `Not found`. When the new text is much shorter or has another title, smolreader asks first: press `R` again to replace the text, or `Esc` to keep the old one. The file in your vault changes only when you press `s`.
+
+smolreader keeps a copy of each article that you open. When it starts, it deletes the copies that you did not open or change for 30 days. It never deletes a copy that has a highlight, a note, a summary or a tag. It also keeps the articles that you saved or put in Later.
 
 ## Development
 

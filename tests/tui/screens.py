@@ -11,7 +11,7 @@ from textual.pilot import Pilot
 from textual.widgets import Input, TextArea
 
 from smolreader.tui.app import ReaderApp
-from tests.demo import NOW, SUMMARY, DemoReader, add_notes, write_home
+from tests.demo import ARTICLE, NOW, QUOTE, SUMMARY, DemoReader, add_notes, article, write_home
 from tests.ollama import FakeOllama, answer, fake_ollama, use_ollama
 from tests.tui.svg import glyphs_to_shapes
 
@@ -43,6 +43,9 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "summary": ([*OPEN, "t"], False),
     "summary-failed": ([*OPEN, "t"], False),
     "tags": ([*OPEN, "T"], True),
+    "refetch-running": ([*OPEN, "R"], False),
+    "refetch-doubtful": ([*OPEN, "R"], True),
+    "refetch-not-found": ([*OPEN, "v", "h", "escape", "R"], True),
     "help": (["question_mark"], False),
     "add": (["a"], False),
     "add-loading": (["a", *"slow.example", "enter"], False),
@@ -65,6 +68,11 @@ REPLIES: dict[str, FakeOllama] = {
     "summary-failed": FakeOllama(status=404, lines=[{"error": "model not found"}]),
 }
 
+PAGES = {
+    "refetch-doubtful": article(markdown="Prove that you are not a robot. " * 10),
+    "refetch-not-found": article(markdown=ARTICLE.replace(QUOTE, "Many writers are the real limit.")),
+}
+
 
 async def settle(pilot: Pilot) -> None:
     """Waits for the threads that read files."""
@@ -82,7 +90,9 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
         use_ollama(config, ollama.url)
         if notes:
             add_notes(data)
-        app = ReaderApp(DemoReader(config, data, lambda: NOW))
+        reader = DemoReader(config, data, lambda: NOW)
+        reader.page = PAGES.get(name)
+        app = ReaderApp(reader)
         async with app.run_test(size=size, notifications=True) as pilot:
             await settle(pilot)
             for key in keys:
