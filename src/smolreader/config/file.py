@@ -45,7 +45,6 @@ def load(config_dir: Path) -> Config:
 
 
 def read(path: Path) -> str:
-    """The text with its own line ends. No file is an empty text."""
     try:
         return path.read_bytes().decode("utf-8")
     except FileNotFoundError:
@@ -55,7 +54,6 @@ def read(path: Path) -> str:
 
 
 def parse(text: str, path: Path) -> Config:
-    """`path` is for the message."""
     try:
         return _config(Fields(tomllib.loads(text), str(path)))
     except FormatError as error:

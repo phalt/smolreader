@@ -93,7 +93,7 @@ def test_discard_brings_your_theme_back(home: Path, web: Web):
         term.press("c", "down", "down", "enter", "G", "enter", "escape", "y")
         ready(term)
         term.backgrounds.clear()
-        term.press("question_mark", "escape")  # Draws the whole screen again.
+        term.press("question_mark", "escape")
         assert background("catppuccin-mocha") in term.backgrounds
         assert background("classic") not in term.backgrounds
     assert config.read_text() == before

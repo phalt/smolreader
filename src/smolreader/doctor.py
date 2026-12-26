@@ -1,4 +1,4 @@
-"""Finds what is wrong with the settings, the sites and Ollama. `Check` is from smolscribe `model.py` at 46ad055."""
+"""`Check` is from smolscribe `model.py` at 46ad055."""
 
 import os
 from collections.abc import Callable, Collection, Iterator
@@ -22,8 +22,6 @@ SETTINGS = "Press c in smolreader"
 
 @dataclass(frozen=True)
 class Check:
-    """`unset` is something that you did not set up. It is not wrong."""
-
     name: str
     status: Literal["ok", "unset", "fail"]
     detail: str
@@ -80,7 +78,6 @@ def check_vault(vault: Path | None, problem: str | None) -> Check:
 
 
 def _folder_problem(config: Config) -> str | None:
-    """A save makes the folders that are missing in the vault. This never writes, so it only asks the system."""
     if config.vault is None:
         return None
     folder = config.vault / config.folder
@@ -90,7 +87,7 @@ def _folder_problem(config: Config) -> str | None:
         if not path.is_dir():
             return f"Not a folder: {with_tilde(path)}"
         try:
-            os.listdir(path)  # macOS can refuse this when `os.access` says yes.
+            os.listdir(path)  # `os.access` does not know the macOS privacy settings.
         except OSError:
             return f"Cannot read {with_tilde(path)}"
         if not os.access(path, os.W_OK | os.X_OK):

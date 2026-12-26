@@ -1,5 +1,3 @@
-"""Writes the settings that you change in the app. The rest of `config.toml` stays as you wrote it."""
-
 from collections.abc import Mapping
 from dataclasses import fields
 from itertools import takewhile
@@ -16,7 +14,7 @@ from smolreader.config.mascot import MascotConfig
 from smolreader.paths import with_tilde
 from smolreader.store.files import write_atomic
 
-KEYS = {
+TOML_KEYS = {
     "vault": "vault",
     "folder": "folder",
     "theme": "theme",
@@ -25,13 +23,13 @@ KEYS = {
     "num_ctx": "ollama.num_ctx",
     **{f"mascot.{f.name}": f"mascot.{f.name}" for f in fields(MascotConfig)},
 }
-"""Where each value of `Config` is in the file."""
 
 
 def write_config(config_dir: Path, before: Config, after: Config) -> None:
-    """Writes what differs between the two. When this raises ConfigError, the file did not change."""
     path = config_path(config_dir)
-    changes = {key: _value(after, name) for name, key in KEYS.items() if _value(after, name) != _value(before, name)}
+    changes = {
+        key: _value(after, name) for name, key in TOML_KEYS.items() if _value(after, name) != _value(before, name)
+    }
     old = read(path)
     parse(old, path)
     try:
@@ -42,7 +40,7 @@ def write_config(config_dir: Path, before: Config, after: Config) -> None:
     if new == old:
         return
     try:
-        write_atomic(path.resolve(), new.encode())  # The file can be a link to a file in another folder.
+        write_atomic(path, new.encode())
     except OSError as error:
         raise ConfigError(f"Cannot write {path}: {error}") from None
 
@@ -53,7 +51,6 @@ def _value(config: Config, name: str) -> object:
 
 
 def _edited(text: str, changes: Mapping[str, object]) -> str:
-    """A value of None removes its key."""
     document = tomlkit.parse(text)
     top: dict[str, object] = {}
     tables: dict[str, dict[str, object]] = {}
@@ -83,6 +80,6 @@ def _last_key(table: object) -> Item | None:
     elif isinstance(table, Table) and not table.is_super_table():
         body = table.value.body
     else:
-        return None  # An inline table or `mascot.body = "cat"`. No comment can be in between.
+        return None
     keys = [item for key, item in takewhile(lambda pair: not isinstance(pair[1], Table | AoT), body) if key]
     return keys[-1] if keys else None

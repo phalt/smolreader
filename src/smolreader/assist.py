@@ -1,6 +1,4 @@
-"""Asks Ollama for the summary and the tags of one article, and for its models.
-
-Copied in part from smolscribe `summary/ollama.py` and `summary/labels.py` at commit 46ad055. `http.client` ignores
+"""Copied in part from smolscribe `summary/ollama.py` and `summary/labels.py` at commit 46ad055. `http.client` ignores
 the proxy settings of the shell, so the article goes only to the Ollama address.
 """
 
@@ -160,7 +158,6 @@ def find_model(model: str, names: Iterable[str]) -> str | None:
 
 
 def _connection(base_url: str, timeout_s: float) -> tuple[HTTPConnection, str]:
-    """The connection is not open yet. The text is the start of each path."""
     if not is_web_url(base_url):
         raise InvalidURL("not an http or https address")
     parts = urlsplit(base_url)

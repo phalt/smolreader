@@ -33,10 +33,8 @@ LABEL_WIDTH = 11
 
 @dataclass(frozen=True)
 class Field:
-    """`name` is where the value is in `Config`."""
-
     label: str
-    name: str
+    config_path: str
     kind: Literal["line", "theme", "model", "choice", "flag"]
     options: tuple[str, ...] = ()
 
@@ -56,11 +54,11 @@ FIELDS = (
 
 
 def _value(config: Config, field: Field) -> object:
-    return attrgetter(field.name)(config)
+    return attrgetter(field.config_path)(config)
 
 
 def _with_value(config: Config, field: Field, value: object) -> Config:
-    table, _, name = field.name.rpartition(".")
+    table, _, name = field.config_path.rpartition(".")
     if not table:
         return replace(config, **{name: value})
     return replace(config, **{table: replace(getattr(config, table), **{name: value})})
@@ -75,12 +73,11 @@ def _to_vault(typed: str) -> Path | None:
     return vault
 
 
-FROM_LINE: dict[str, Callable[[str], object]] = {
+LINE_PARSERS: dict[str, Callable[[str], object]] = {
     "vault": _to_vault,
     "folder": lambda typed: to_folder(typed or DEFAULT_FOLDER),
     "model": lambda typed: typed or None,
 }
-"""What a line that you typed means. Raises ConfigError."""
 
 
 class Rows(Picker[Field]):
@@ -176,17 +173,15 @@ class SettingsScreen(Screen[None]):
         value = _value(self.draft, field)
         suggester, keys = None, "Enter: set  Esc: cancel"
         if field.kind == "line":
-            suggester = PathSuggester(self.draft.vault if field.name == "folder" else None)
+            suggester = PathSuggester(self.draft.vault if field.config_path == "folder" else None)
             keys = f"Tab: complete  {keys}"
         text = "" if value is None else self._label(field, value)
-        read = FROM_LINE[field.name]
+        read = LINE_PARSERS[field.config_path]
         self.app.push_screen(
             LineScreen(field.label, text, lambda typed: self._set(field, read(typed.strip())), keys, suggester)
         )
 
     def _choose(self, field: Field, choices: Sequence[Choice] = ()) -> ChoiceScreen:
-        """You see each choice while you move. With no choices yet, call `show` later."""
-
         def chosen(choice: Choice | None) -> None:
             if choice:
                 self._set(field, choice.value)

@@ -1,4 +1,4 @@
-"""Completes folder names. From smolscribe `tui/paths.py` at 46ad055."""
+"""From smolscribe `tui/paths.py` at 46ad055."""
 
 import os
 from pathlib import Path
@@ -7,12 +7,7 @@ from textual.suggester import Suggester
 
 
 class PathSuggester(Suggester):
-    """Completes the last part of a path. The text before that part stays as typed, so `~/Va` gives `~/Vault/`. A path
-    that is not a full path starts in `base`.
-    """
-
     def __init__(self, base: Path | None) -> None:
-        # No cache, because the folders can change while you type.
         super().__init__(use_cache=False, case_sensitive=True)
         self.base = base
 

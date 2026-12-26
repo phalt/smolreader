@@ -35,7 +35,7 @@ def main(
     """Read the sites you follow in the terminal."""
     if context.invoked_subcommand is not None:
         return
-    from smolreader.tui.app import start  # Slow to import, and the other commands do not need it.
+    from smolreader.tui.app import start
 
     start()
 

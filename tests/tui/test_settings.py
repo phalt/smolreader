@@ -52,7 +52,6 @@ def drive(config: Path, tmp_path: Path) -> Callable[..., None]:
 
 
 def shown(pilot: Pilot, at: int = -1) -> str:
-    """What a screen shows. Screen -2 is the one below the top."""
     strips = pilot.app.screen_stack[at]._compositor.render_strips()
     return "\n".join(strip.text.rstrip() for strip in strips)
 
@@ -67,12 +66,10 @@ def said(pilot: Pilot) -> list[str]:
 
 
 def background(pilot: Pilot) -> str:
-    """Without the alpha, because the screen of a list is clear."""
     return pilot.app.screen.styles.background.hex[:7].lower()
 
 
 async def go(pilot: Pilot, label: str) -> None:
-    """Opens the row."""
     labels = [field.label for field in FIELDS if field]
     await pilot.press("g", *["down"] * labels.index(label), "enter")
     await pilot.pause()
@@ -97,7 +94,7 @@ def test_change_everything_and_save(drive, config, tmp_path, ollama):
     async def steps(pilot: Pilot) -> None:
         await go(pilot, "Vault")
         await pilot.press(*["backspace"] * 4, "o")
-        await pilot.pause(0.1)  # For the folder name in grey.
+        await pilot.pause(0.1)
         await pilot.press("tab", "enter")
         assert row(pilot, "Vault") == "~/Vaults/Other"
         await go(pilot, "Folder")

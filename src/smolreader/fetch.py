@@ -50,7 +50,7 @@ class Fetcher:
     """Safe to use from many threads."""
 
     def __init__(self, timeout_s: float = TIMEOUT_S, max_bytes: int = MAX_BYTES) -> None:
-        import httpx  # The app opens without it. Each adapter loads its library when you first need it (D26).
+        import httpx
 
         self.timeout_s = timeout_s
         self.max_bytes = max_bytes

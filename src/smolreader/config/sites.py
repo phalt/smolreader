@@ -51,7 +51,7 @@ def append_site(config_dir: Path, site: Site) -> None:
             _sites(data, path)
         except SitesError as error:
             raise SitesError(f"{path}: write each site as [[site]]") from error
-        write_atomic(path.resolve(), data)  # The file can be a link to a file in another folder.
+        write_atomic(path, data)
     except OSError as error:
         raise SitesError(str(error)) from error
 

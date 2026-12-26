@@ -17,10 +17,6 @@ if TYPE_CHECKING:
 
 
 class LineScreen(ModalScreen[None]):
-    """One line of text in the place of the footer. It calls `use` with a line that you changed. When `use` raises
-    ConfigError, you see why and the line stays open.
-    """
-
     CSS = """
     LineScreen { align: left bottom; background: $background 0%; }
     LineScreen > Horizontal { height: 1; padding: 0 1; background: $panel; }

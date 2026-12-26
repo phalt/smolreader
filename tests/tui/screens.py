@@ -97,7 +97,7 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
 
 async def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    for name in SCREENS:  # One name at a time, because all apps in a process have one theme and one Smol.
+    for name in SCREENS:  # All apps in a process share one theme and one Smol.
         await asyncio.gather(*(shoot(name, size, out) for size in SIZES))
 
 

@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from smolreader.config.edit import KEYS, write_config
+from smolreader.config.edit import TOML_KEYS, write_config
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.mascot import MascotConfig
 
@@ -29,7 +29,6 @@ def home(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def change(folder: Path, text: str, **values: object) -> str:
-    """The new file, after a change of `values` in the settings."""
     config_path(folder).write_text(text, newline="")
     before = load(folder)
     after = replace(before, **values)
@@ -153,4 +152,4 @@ def test_a_folder_that_you_cannot_write_in_gives_one_line(tmp_path):
 
 def test_the_file_has_a_place_for_every_setting():
     names = {f.name for f in fields(Config)} - {"mascot"} | {f"mascot.{f.name}" for f in fields(MascotConfig)}
-    assert KEYS.keys() == names
+    assert TOML_KEYS.keys() == names

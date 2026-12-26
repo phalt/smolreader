@@ -87,7 +87,6 @@ class ListScreen(ArticleKeys):
         self.call_after_refresh(self._fit_smol)
 
     def on_screen_resume(self, _: ScreenResume) -> None:
-        """You can change the draft and the marks in the reader, and Smol in the settings."""
         self._load()
         self.smol.redraw()
         self._fit_smol()
@@ -224,8 +223,6 @@ class ListScreen(ArticleKeys):
         self.filter = ""
         with self.prevent(Input.Changed):
             self.query_one(Input).value = ""
-
-    # Settings and sites
 
     def action_settings(self) -> None:
         open_settings(self.main)

@@ -35,7 +35,6 @@ def test_the_shell_completes_a_command():
 
 
 def test_the_first_list_does_not_load_a_slow_library(tmp_path: Path):
-    """They took 0.2 s of the start (D26)."""
     write_home(tmp_path / ".config/smolreader", tmp_path / ".local/share/smolreader")
     number, *modules = python("-c", FIRST_LIST, HOME=str(tmp_path)).split()
     assert int(number) == 11

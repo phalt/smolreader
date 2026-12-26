@@ -14,8 +14,7 @@ from smolreader.tui.theme import colors
 from smolreader.tui.widgets.picker import Picker
 
 LEFT = 32
-BORDER = 4
-"""With the padding, at both sides."""
+BOTH_SIDES = 4
 
 
 class Choice(NamedTuple):
@@ -30,8 +29,6 @@ class Choices(Picker[Choice]):
 
 
 class ChoiceScreen(ModalScreen[Choice | None]):
-    """A list beside the settings. You still see the row and Smol. It calls `moved` with the choice under the cursor."""
-
     CSS = """
     ChoiceScreen { background: $background 0%; }
     ChoiceScreen #box {
@@ -56,12 +53,11 @@ class ChoiceScreen(ModalScreen[Choice | None]):
             yield self.choices
         yield Static(Text("Enter: choose  Esc: cancel", colors.muted), classes="bar", id="keys")
 
-    def show(self, choices: Sequence[Choice], value: object) -> None:
-        """The cursor starts on `value`."""
+    def show(self, choices: Sequence[Choice], selected: object) -> None:
         width = max(cell_len(choice.label) for choice in choices) + 2
         self.choices.styles.width = width
-        self._box.styles.margin = (1, 0, 1, max(0, min(LEFT, self.app.size.width - width - BORDER)))
-        self.choices.show(choices, next((at for at, choice in enumerate(choices) if choice.value == value), 0))
+        self._box.styles.margin = (1, 0, 1, max(0, min(LEFT, self.app.size.width - width - BOTH_SIDES)))
+        self.choices.show(choices, next((at for at, choice in enumerate(choices) if choice.value == selected), 0))
 
     def on_picker_moved(self, event: Picker.Moved) -> None:
         if choice := self.choices.current:
