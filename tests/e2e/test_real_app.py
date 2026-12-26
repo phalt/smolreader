@@ -161,6 +161,24 @@ def test_a_page_with_no_article_says_why(home: Path, web: Web):
         term.wait_for("No article text")
 
 
+def test_the_menu_of_a_site_is_not_in_the_article(home: Path, web: Web):
+    menu = "".join(f'<li><a href="/product/{number}">Product {number}</a>' for number in range(40))
+    message = "During an audit we found a backdoor. " * 20
+    web.pages["/2"] = (
+        f"<title>{FIRST}</title><table width='100%'><tr><td><a href='/'>Home</a><td>"
+        f"<div class='nav'><ul>{menu}</ul></div></table><pre>{message}</pre>"
+    )
+    with start(home) as term:
+        ready(term)
+        term.press("enter")
+        term.wait_for("During an audit we found a backdoor.")
+        assert "Product" not in term.text()
+        term.press("s")
+        term.wait_for("Saved: ")
+    [note] = home.glob("Documents/Obsidian Vaults/My Vault/Reading/Articles from the web/*.md")
+    assert "Product" not in note.read_text()
+
+
 def test_an_error_in_the_files_is_one_line(home: Path, web: Web):
     config = home / ".config/smolreader"
     (config / "config.toml").write_text('theme = "nope"\n')
