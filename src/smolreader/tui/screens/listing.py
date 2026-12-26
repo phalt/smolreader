@@ -10,8 +10,9 @@ from textual.widgets import Input, Static
 
 from smolreader import labels
 from smolreader.api import Reader
-from smolreader.lists import Entry, Listing, Place
+from smolreader.lists import ALL, Entry, Listing, Place
 from smolreader.model import Site
+from smolreader.tui.screens.add import AddScreen
 from smolreader.tui.screens.article import ArticleScreen
 from smolreader.tui.screens.base import ArticleKeys
 from smolreader.tui.theme import colors
@@ -20,8 +21,8 @@ from smolreader.tui.widgets.picker import Picker
 from smolreader.tui.widgets.smol import Mood, Smol
 
 CHEER_S = 3
-KEYS = "Enter: read  s: save  d: discuss  x: hide  l: later  /: find  ?: help"
-SITE_KEYS = "Enter: articles  r: refresh  ?: help  q: quit"
+KEYS = "Enter: read  s: save  d: discuss  x: hide  l: later  a: add  /: find  ?: help"
+SITE_KEYS = "Enter: articles  r: refresh  a: add site  ?: help  q: quit"
 SAVED_KEYS = "Enter: read  s: save  e: edit file  d: discuss  /: find  ?: help"
 
 
@@ -39,6 +40,7 @@ class ListScreen(ArticleKeys):
         Binding("s", "save"),
         Binding("x", "hide"),
         Binding("r", "refresh"),
+        Binding("a", "add"),
         Binding("slash", "find"),
         Binding("escape", "clear"),
         Binding("left", "side"),
@@ -48,7 +50,6 @@ class ListScreen(ArticleKeys):
 
     def __init__(self, reader: Reader) -> None:
         super().__init__(reader)
-        self.places = reader.places()
         self.listing = Listing(())
         self.filter = ""
         self.shown: Place | None = None
@@ -72,10 +73,14 @@ class ListScreen(ArticleKeys):
     def on_mount(self) -> None:
         self.sidebar, self.articles = self.query_one(Sidebar), self.query_one(Articles)
         self.smol = self.query_one(Smol)
-        self.sidebar.show([*self.places[:4], None, *self.places[4:]], 0)
+        self._show_places()
         self.articles.focus()
         self._load()
         self._refresh()
+
+    def _show_places(self) -> None:
+        places = self.reader.places()
+        self.sidebar.show([*places[:4], None, *places[4:]], self.sidebar.cursor)
 
     def on_resize(self) -> None:
         self.call_after_refresh(self._fit_smol)
@@ -93,7 +98,7 @@ class ListScreen(ArticleKeys):
 
     @property
     def place(self) -> Place:
-        return self.sidebar.current or self.places[0]
+        return self.sidebar.current or ALL
 
     @property
     def entry(self) -> Entry | None:
@@ -216,6 +221,17 @@ class ListScreen(ArticleKeys):
         self.filter = ""
         with self.prevent(Input.Changed):
             self.query_one(Input).value = ""
+
+    # Add a site
+
+    def action_add(self) -> None:
+        self.app.push_screen(AddScreen(self.reader), self._added)
+
+    def _added(self, site: Site | None) -> None:
+        if site:
+            self._show_places()
+            self._fit_smol()
+            self.sidebar.go_to(len(self.sidebar.items) - 1)
 
     # Refresh and save
 

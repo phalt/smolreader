@@ -13,6 +13,14 @@ def test_write_replaces_the_file_and_leaves_no_other_file(tmp_path):
     assert list(path.parent.iterdir()) == [path]
 
 
+def test_write_keeps_who_can_read_the_file(tmp_path):
+    path = tmp_path / "sites.toml"
+    path.write_bytes(b"old")
+    path.chmod(0o644)
+    write_atomic(path, b"new")
+    assert path.stat().st_mode & 0o777 == 0o644
+
+
 def test_a_failed_write_keeps_the_old_file(tmp_path, monkeypatch):
     path = tmp_path / "site.json"
     write_atomic(path, b"old")

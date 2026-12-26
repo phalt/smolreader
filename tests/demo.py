@@ -1,9 +1,13 @@
 """Made-up sites, stories and one article with every kind of block. The app tests and the screenshots use them."""
 
 import json
+import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from smolreader.adding import Found, NotFound
+from smolreader.api import Reader
+from smolreader.fetch import Page
 from smolreader.model import Article, Highlight, Sighting, Site
 from smolreader.store.drafts import Drafts, Link, draft_id
 from smolreader.store.events import EventLog
@@ -134,3 +138,38 @@ def add_notes(data: Path) -> None:
         "model": "gemma4:e4b",
     }
     (data / "drafts" / draft_id(key) / "assist.json").write_text(json.dumps(assist))
+
+
+def _feed(name: str, tag: str, url: str, titles: list[str], *others: str) -> Found:
+    items = "".join(f"<item><title>{title}</title><link>{url}/{at}</link></item>" for at, title in enumerate(titles))
+    body = f'<rss version="2.0"><channel><title>{name}</title>{items}</channel></rss>'.encode()
+    page = Page(url, body, "application/rss+xml", None, None, None)
+    return Found(Site(name.lower().replace(" ", "-"), name, tag, url, 30), tuple(titles), page, NOW, others)
+
+
+NEW_SITES = {
+    "quiet.example": _feed(
+        "The Quiet Garden",
+        "TQG",
+        "https://quiet.example/feed.xml",
+        [
+            "What the frost left",
+            "Planting garlic on the shortest day of the year",
+            "A shed is a small library",
+            "Notes from a wet November, with a map of every slug that I met and what I said to each of them",
+            "[red]Tomatoes[/red], again",
+        ],
+        "https://quiet.example/notes/feed.xml",
+    ),
+    "https://quiet.example/notes/feed.xml": _feed("Notes", "N", "https://quiet.example/notes/feed.xml", []),
+    "plain.example": NotFound("No feed found"),
+}
+
+
+class DemoReader(Reader):
+    gate = threading.Event()
+
+    def discover(self, address: str) -> Found | NotFound:
+        if address not in NEW_SITES:
+            self.gate.wait(5)
+        return NEW_SITES.get(address, NotFound("HTTP 503"))

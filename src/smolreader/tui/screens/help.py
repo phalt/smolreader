@@ -20,6 +20,7 @@ KEYS = {
         ("e", "saved file in $EDITOR"),
         ("/", "find a title"),
         ("r", "refresh"),
+        ("a", "add a site"),
         ("q", "quit"),
     ],
     "Article": [

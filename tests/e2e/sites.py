@@ -25,6 +25,8 @@ class Web(ThreadingHTTPServer):
         """The IDs of the sites that give an error."""
         self.slow: set[str] = set()
         """The paths that reply after 30 seconds."""
+        self.pages: dict[str, str] = {}
+        self.asked: list[str] = []
 
     @property
     def url(self) -> str:
@@ -55,19 +57,31 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         web = self.server
         assert isinstance(web, Web)
+        web.asked.append(self.path)
         if self.path in web.slow:
             time.sleep(30)
         site_id = self.path.removeprefix("/feed/")
         if site_id in web.broken:
             self.send_error(503)
             return
-        is_feed = self.path.startswith("/feed/")
-        body = (web.feed(site_id) if is_feed else web.page(self.path)).encode()
+        text = web.pages.get(self.path)
+        is_feed = text.startswith("<rss") if text is not None else self.path.startswith("/feed/")
+        body = (text if text is not None else web.feed(site_id) if is_feed else web.page(self.path)).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/rss+xml" if is_feed else "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+
+def home_page(*feeds: str) -> str:
+    links = "".join(f'<link rel="alternate" type="application/rss+xml" href="{feed}">' for feed in feeds)
+    return f"<html><head><title>Home</title>{links}</head><body><p>Hello</p></body></html>"
+
+
+def rss(title: str, *stories: str) -> str:
+    items = "".join(f"<item><title>{story}</title><link>/{story}</link></item>" for story in stories)
+    return f'<rss version="2.0"><channel><title>{title}</title>{items}</channel></rss>'
 
 
 @contextmanager

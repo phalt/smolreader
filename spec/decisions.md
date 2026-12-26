@@ -197,6 +197,21 @@ Amends §5.6, §6, D5, D7, D15.
 
 `uv run python -m tests.e2e.key_delay` measures them again. Nobody has measured them on Paul's Mac.
 
+## D21. How you add a site (Default, 2026-12-26)
+
+Amends §5.1, §6, D1, D16, D20.
+
+- `a` in the app and `smolreader add <url>` accept a home page or a feed address. An address with no `https://` gets one.
+- The home pages of all four of Paul's sites name their feeds (checked 2026-12-26). So the app has no table of home pages, and `discover` needs only the page.
+- A page can name more than one feed. The Bubbles home page names more than 10. The app gets the first one that works. `Tab` gets the next one, and the app asks for each feed only when you look at it. It shows at most 10 feeds of one page. A feed that does not work leaves the count.
+- When you already have the main feed of a page, the app says `Already added`. To add another feed of that page, give its address.
+- The app proposes the name and the tag from the title of the feed. You can change both before you add the site. The ID comes from the name.
+- A feed with no articles is a good feed. You can add it.
+- The new site goes at the end of `sites.toml`. The app adds text and changes no other byte, so your comments and your order stay. When the file has an error, the app shows the error and does not write.
+- The articles that you see before you add the site are its first list. The app does not ask the site again for 10 minutes.
+- A page that has a feed but does not name it gives `No feed found`, as D11 says. danluu.com is an example. Give the feed address there.
+- At 80 columns the footer of the articles has room for `a: add`, not for `a: add site`. The footer of the sidebar has the full text.
+
 ## Open questions
 
 None.

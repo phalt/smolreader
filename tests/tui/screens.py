@@ -8,9 +8,8 @@ from pathlib import Path
 
 from textual.pilot import Pilot
 
-from smolreader.api import Reader
 from smolreader.tui.app import ReaderApp
-from tests.demo import NOW, add_notes, write_home
+from tests.demo import NOW, DemoReader, add_notes, write_home
 from tests.tui.svg import glyphs_to_shapes
 
 SIZES = [(80, 24), (100, 30), (160, 45)]
@@ -23,6 +22,12 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "article-end": (["down", "enter", "j", "j", "j", "j", "j", "j"], False),
     "article-notes": (["down", "enter"], True),
     "help": (["question_mark"], False),
+    "add": (["a"], False),
+    "add-loading": (["a", *"slow.example", "enter"], False),
+    "add-no-feed": (["a", *"plain.example", "enter"], False),
+    "add-found": (["a", *"quiet.example", "enter"], False),
+    "add-next-feed": (["a", *"quiet.example", "enter", "tab"], False),
+    "add-done": (["a", *"quiet.example", "enter", "enter"], False),
 }
 """The keys from the start of the app, and whether the article has notes and a summary."""
 
@@ -40,7 +45,7 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
         write_home(config, data)
         if notes:
             add_notes(data)
-        app = ReaderApp(Reader(config, data, lambda: NOW))
+        app = ReaderApp(DemoReader(config, data, lambda: NOW))
         async with app.run_test(size=size) as pilot:
             await settle(pilot)
             for key in keys:

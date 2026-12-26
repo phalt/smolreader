@@ -25,7 +25,7 @@ class FeedError(Exception):
     pass
 
 
-def parse_feed(page: Page, site: Site, now: datetime) -> tuple[Sighting, ...]:
+def _parse(page: Page) -> Any:
     headers = {"content-type": page.media_type + (f"; charset={page.charset}" if page.charset else "")}
     # A stream, because feedparser opens text that looks like an address or a file name.
     # `text.clean_*` makes the text safe for a terminal, so feedparser does not need to change the HTML.
@@ -35,22 +35,31 @@ def parse_feed(page: Page, site: Site, now: datetime) -> tuple[Sighting, ...]:
         raise FeedError("broken feed") from error
     if not feed.get("version"):
         raise FeedError("not a feed")
+    return feed
+
+
+def parse_feed(page: Page, site: Site, now: datetime) -> tuple[Sighting, ...]:
     found: dict[UrlKey, Sighting] = {}
-    for rank, entry in enumerate(feed.entries[: site.limit], start=1):
+    for rank, entry in enumerate(_parse(page).entries[: site.limit], start=1):
         sighting = _sighting(entry, page.url, site.id, rank, now)
         if sighting is not None:
             found.setdefault(sighting.key, sighting)
     return tuple(found.values())
 
 
+def feed_title(page: Page) -> str:
+    """What the feed calls itself, or an empty text."""
+    return _title(_parse(page).feed)
+
+
 def _sighting(entry: Mapping[str, Any], base: str, site_id: str, rank: int, now: datetime) -> Sighting | None:
-    url = _web_url(entry.get("link"), base)
+    url = web_url(entry.get("link"), base)
     if url is None:
         return None
     body = _body(entry)
-    discussion = _web_url(entry.get("comments"), base)
+    discussion = web_url(entry.get("comments"), base)
     if match := _BUBBLES_LINK.match(body):
-        discussion = _web_url(html.unescape(match[1]), base)
+        discussion = web_url(html.unescape(match[1]), base)
         body = body[match.end() :]
     return Sighting(
         site_id=site_id,
@@ -65,7 +74,8 @@ def _sighting(entry: Mapping[str, Any], base: str, site_id: str, rank: int, now:
     )
 
 
-def _web_url(link: object, base: str) -> str | None:
+def web_url(link: object, base: str) -> str | None:
+    """The full address of a link in a feed or a page. None when the app must not open it."""
     if not isinstance(link, str) or not link.strip():
         return None
     try:

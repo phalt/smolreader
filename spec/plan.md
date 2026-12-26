@@ -89,10 +89,11 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 
 ## R6. Add sites
 
-- [ ] `a` and `smolreader add <url>` find a feed from a home page or a feed address, and show 5 titles first.
-- [ ] Unit: a page that names two feeds, a feed with no entries, a page with no feed, an address that is not a site.
+- [x] `a` and `smolreader add <url>` find a feed from a home page or a feed address, and show 5 titles first.
+- [x] Unit: a page that names two feeds, a feed with no entries, a page with no feed, an address that is not a site.
+- [ ] Paul approves the screenshots.
 - [ ] Live: Paul adds his four sites and one new blog.
-- [ ] Perf: none. It is one request.
+- [x] Perf: none. It is one request.
 
 ## R7. Summary and tags
 
