@@ -1,5 +1,4 @@
 import threading
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -13,10 +12,12 @@ from smolreader import labels
 from smolreader.api import Reader
 from smolreader.highlights import Range, around, touched, with_note, with_parts, without
 from smolreader.lists import Entry
-from smolreader.model import Assist, Highlight, NoArticle
+from smolreader.model import Highlight, NoArticle
 from smolreader.store.drafts import Draft
 from smolreader.tui.page import Page, page_of, parsed, title_line
+from smolreader.tui.screens.again import AgainKeys
 from smolreader.tui.screens.confirm import ConfirmScreen
+from smolreader.tui.screens.open import Doubtful
 from smolreader.tui.screens.summary import SummaryKeys
 from smolreader.tui.widgets.keybar import KeyBar
 from smolreader.tui.widgets.notes import NotesPanel
@@ -28,7 +29,7 @@ WIDE = 100
 """From this width, the box for a note goes beside the article. Below it, the box has the lower half."""
 
 
-class ArticleScreen(SummaryKeys):
+class ArticleScreen(SummaryKeys, AgainKeys):
     CSS = """
     #body { padding: 1 0; }
     #message { width: 1fr; padding: 0 3; display: none; }
@@ -48,7 +49,8 @@ class ArticleScreen(SummaryKeys):
         super().__init__(reader)
         self._entry = entry
         self.cancel = threading.Event()
-        self.page: Page | None = None
+        self.failed = False
+        """The app could not read the page."""
         self.writing_on: str | None = None
         """The ID of the highlight whose note is in the box, or None for the general note."""
         self.unkept: Timer | None = None
@@ -60,28 +62,39 @@ class ArticleScreen(SummaryKeys):
     def compose(self) -> ComposeResult:
         yield Static(classes="bar", id="title")
         with Horizontal(id="body"):
-            yield Static("Loading", id="message")
+            yield Static(id="message")
             yield ReadingView()
             yield NotesPanel()
         yield KeyBar()
 
     def on_mount(self) -> None:
-        self.query_one("#message").display = True
         self.view, self.notes = self.query_one(ReadingView), self.query_one(NotesPanel)
         self.keys, self.face = self.query_one(KeyBar), self.query_one(Face)
         self.view.focus()
         self._draw_keys()
         self._draw_title()
-        self.main.in_background(self._read, self._show)
+        self._open()
 
     def on_unmount(self) -> None:
         """You can also quit."""
         self.cancel.set()
-        self._keep_note()
+        self.keep_note()
 
     def on_resize(self) -> None:
         self._draw_title()
         self._place_notes()
+
+    def _open(self) -> None:
+        self.failed = False
+        self.face.set_mood("looking_up")
+        message = self.query_one("#message", Static)
+        message.update("Loading")
+        message.display = True
+        self.main.in_background(self._read, self._show)
+
+    def open_again(self) -> None:
+        if self.failed:
+            self._open()
 
     def _read(self) -> Page | NoArticle:
         found = self.reader.open(self._entry, self.cancel)
@@ -96,18 +109,19 @@ class ArticleScreen(SummaryKeys):
         self.face.set_mood("reading")
         message = self.query_one("#message", Static)
         if isinstance(result, NoArticle):
-            message.update(f"{labels.NO_ARTICLE[result.reason]}\n\no: browser")
+            message.update(f"{labels.NO_ARTICLE[result.reason]}\n\nR: get again  o: browser")
+            self.failed = True
             return
         self.page = result
         self.mark_opened(self._entry)
         message.display = False
-        self._show_page()
-        self._draw_title()
+        self.show_page()
 
-    def _show_page(self) -> None:
+    def show_page(self) -> None:
         if self.page:
             self.view.show(self.page.proses(), self.page.draft.highlights)
             self.notes.show(self.page.draft)
+            self._draw_title()
             self._draw_keys()
 
     def _place_notes(self) -> None:
@@ -115,13 +129,19 @@ class ArticleScreen(SummaryKeys):
         self.notes.set_class(wide, "wide")
         self.query_one("#body").set_class(self.notes.writing and not wide, "half")
 
-    def _draw_keys(self) -> None:
+    @property
+    def mode(self) -> str:
+        """What the footer shows."""
         mode = self.view.mode
         if self.notes.writing:
-            mode = "writing" if self.notes.focused else "beside" if mode == "reading" else mode
-        if mode == "reading" and (self.selections or self.call):
-            mode = "elsewhere" if self.selections else "summarising"
-        self.keys.show(mode, "remove" if self._chosen() else "highlight")
+            return "writing" if self.notes.focused else "beside" if mode == "reading" else mode
+        if mode == "reading":
+            return "elsewhere" if self.selections else self.request_mode or mode
+        return mode
+
+    def _draw_keys(self) -> None:
+        why = self.request.why if isinstance(self.request, Doubtful) else ""
+        self.keys.show(self.mode, "remove" if self._chosen() else "highlight", why)
 
     def on_reading_view_changed(self) -> None:
         self._draw_keys()
@@ -136,27 +156,14 @@ class ArticleScreen(SummaryKeys):
         self.view.dragging = False
         self._draw_keys()
 
-    def _store(self, draft: Draft, write: Callable[[], None]) -> None:
-        if self.page:
-            self.page = replace(self.page, draft=draft)
-            try:
-                write()
-            except OSError as error:
-                self.main.say(f"Not stored: {error}", error=True)
-
-    @property
-    def draft(self) -> Draft | None:
-        return self.page.draft if self.page else None
-
-    def call_changed(self) -> None:
-        self.face.set_mood("thinking" if self.call else "reading")
+    def request_changed(self) -> None:
         self._draw_keys()
-
-    def set_assist(self, assist: Assist) -> None:
-        if self.page:
-            draft = replace(self.page.draft, assist=assist)
-            self._store(draft, lambda: self.reader.drafts.save_assist(draft.article.key, assist))
-            self._show_page()
+        if isinstance(self.request, Doubtful):
+            self.face.set_mood("reading")
+            if self.mode != "doubtful":
+                self.main.say(f"New text: {self.request.why}")
+        else:
+            self.face.set_mood("thinking" if self.request else "reading")
 
     # Highlights
 
@@ -173,14 +180,14 @@ class ArticleScreen(SummaryKeys):
     def _set_highlights(self, highlights: tuple[Highlight, ...]) -> None:
         if self.page:
             draft = replace(self.page.draft, highlights=highlights)
-            self._store(draft, lambda: self.reader.drafts.save_highlights(draft.article.key, highlights))
+            self.store(draft, lambda: self.reader.drafts.save_highlights(draft.article.key, highlights))
             if self.notes.writing and self.writing_on and self.writing_on not in {h.id for h in highlights}:
                 self._close_note()
 
     def action_highlight(self) -> None:
         if not self.page:
             return
-        self._keep_note()
+        self.keep_note()
         chosen = self._chosen()
         if any(highlight.note for highlight in chosen):
             self.app.push_screen(
@@ -199,12 +206,12 @@ class ArticleScreen(SummaryKeys):
         if self.page:
             texts = {part.block: self.view.text_of(part.block) for part in parts}
             self._set_highlights(with_parts(self.page.draft.highlights, parts, texts))
-            self._show_page()
+            self.show_page()
 
     def _remove(self, chosen: list[Highlight]) -> None:
         if self.page:
             self._set_highlights(without(self.page.draft.highlights, chosen))
-            self._show_page()
+            self.show_page()
             self._end_selection()
 
     def _end_selection(self) -> None:
@@ -217,7 +224,7 @@ class ArticleScreen(SummaryKeys):
     def action_inline_note(self) -> None:
         if not self.page:
             return
-        self._keep_note()
+        self.keep_note()
         parts = self.view.parts()
         if not parts:
             self.view.show_cursor()
@@ -232,7 +239,7 @@ class ArticleScreen(SummaryKeys):
         self.call_after_refresh(self.view.reveal, last)
 
     def action_note(self) -> None:
-        self._keep_note()
+        self.keep_note()
         if self.page:
             self._write_note(None, "Note", self.page.draft.note)
 
@@ -244,9 +251,9 @@ class ArticleScreen(SummaryKeys):
 
     def on_notes_panel_written(self) -> None:
         if self.unkept is None:
-            self.unkept = self.set_timer(KEEP_AFTER_S, self._keep_note)
+            self.unkept = self.set_timer(KEEP_AFTER_S, self.keep_note)
 
-    def _keep_note(self) -> None:
+    def keep_note(self) -> None:
         """Reads the box, so a character that you typed a moment ago is never lost."""
         if self.unkept:
             self.unkept.stop()
@@ -259,14 +266,14 @@ class ArticleScreen(SummaryKeys):
             if changed != draft.highlights:
                 self._set_highlights(changed)
         elif text != draft.note:
-            self._store(replace(draft, note=text), lambda: self.reader.drafts.save_note(draft.article.key, text))
+            self.store(replace(draft, note=text), lambda: self.reader.drafts.save_note(draft.article.key, text))
 
     def _close_note(self) -> None:
-        self._keep_note()
+        self.keep_note()
         self.notes.close()
         self._place_notes()
         self.view.focus()
-        self._show_page()
+        self.show_page()
 
     def _draw_title(self) -> None:
         article = self.page.draft.article if self.page else None
@@ -283,18 +290,18 @@ class ArticleScreen(SummaryKeys):
             self.view.place(Cursor(self.view.cursor.at) if self.view.cursor.selecting else None)
         elif self.notes.writing:
             self._close_note()
-        elif self.call:
-            self.stop_summary()
+        elif self.request:
+            self.stop_request()
         else:
             self.action_back()
 
     def action_back(self) -> None:
         self.cancel.set()
-        self.stop_summary()
+        self.stop_request()
         self.dismiss()
 
     def action_save(self) -> None:
-        self._keep_note()
+        self.keep_note()
         if self.page:
             self.main.save(self._entry, self._saved)
 

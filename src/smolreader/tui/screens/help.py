@@ -35,6 +35,7 @@ KEYS = {
         ("n", "note"),
         ("t", "summary and tags"),
         ("T", "edit the tags"),
+        ("R", "get the page again"),
         ("Tab", "note, article"),
         ("s l d o e", "as in the list"),
         ("Esc", "end one step, back"),

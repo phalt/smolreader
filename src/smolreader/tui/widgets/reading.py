@@ -69,6 +69,12 @@ class ReadingView(ArticleView):
         super().selection_updated(selection)
         self.post_message(self.Changed())
 
+    def unmark(self) -> None:
+        """The cursor and the selection are positions in the text, so do this before a new article."""
+        self.screen.clear_selection()
+        self.selected = None  # Textual tells this widget only later.
+        self.place(None)
+
     # Moves
 
     def action_lines(self, by: int) -> None:
@@ -116,8 +122,10 @@ class ReadingView(ArticleView):
             self.reveal(self.cursor.at)
 
     def reveal(self, at: Range) -> None:
-        """Scrolls only when the text is not in view, for example when the note box covers it."""
-        if self._rows and not self._in_view(at):
+        """Scrolls only when the text is not in view, for example when the note box covers it. A new article can come
+        between the key and this, and then the block can be gone.
+        """
+        if self._rows and at.block in self._index and not self._in_view(at):
             self._scroll_into_view(at)
 
     def _scroll_into_view(self, at: Range) -> None:

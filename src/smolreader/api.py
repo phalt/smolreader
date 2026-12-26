@@ -8,17 +8,17 @@ from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from smolreader import adding, lists, paths, rank
+from smolreader import adding, lists, pages, paths, rank
 from smolreader.adding import Found, NotFound
 from smolreader.assist import AssistCall, Ollama
 from smolreader.config import THEMES, MascotConfig, Palette, load_themes
 from smolreader.config.file import Config, ConfigError, config_path, load
 from smolreader.config.sites import SitesError, load_sites, sites_path
-from smolreader.extract import Cancelled, extract, extract_feed, main_address
-from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
+from smolreader.extract import Cancelled, extract_feed
+from smolreader.fetch import Fetcher
 from smolreader.highlights import placed
 from smolreader.lists import Entry, Listing, Place
-from smolreader.model import Article, Extraction, NoArticle, Site, Story, UrlKey
+from smolreader.model import Article, Extraction, Site, Story, UrlKey
 from smolreader.prose import to_prose
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
@@ -192,23 +192,21 @@ class Reader:
 
         cancel = cancel or threading.Event()
         title = story.sightings[0].title if story else ""
-        with Fetcher() as fetcher:
-            fetched = fetcher.get(url)
-        match fetched:
-            case Page() as page:
-                found = extract(page, key, cancel, title=title)
-                if isinstance(found, Article):
-                    return self._opened(found, main_address(page, url), links)
-            case FetchFailed(reason):
-                found = NoArticle(reason)
-            case NotModified():
-                found = NoArticle("unreachable")  # We did not ask that, so the site is wrong.
+        found, address = pages.get(url, key, title, cancel)
+        if isinstance(found, Article):
+            return self._opened(found, address, links)
         if feeds := [s.feed_html for s in story.sightings if s.feed_html] if story else []:
             from_feed = extract_feed(max(feeds, key=len), key, url, title, cancel)
             if isinstance(from_feed, Article):
                 self.drafts.save_article(from_feed, links, [key])
                 return from_feed
         return found
+
+    def get_again(self, article: Article, cancel: threading.Event) -> Extraction:
+        """The article from its page as it is now. Stores nothing. It never gives the feed text, because that is often
+        only a part of the article. Raises Cancelled when you set `cancel`.
+        """
+        return pages.get(article.url, article.key, article.title, cancel)[0]
 
     def _opened(self, article: Article, address: str | None, links: list[Link]) -> Article:
         """`address` is what the page calls itself. Sites get this wrong, so two drafts are one article only when they
