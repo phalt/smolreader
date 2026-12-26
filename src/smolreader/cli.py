@@ -1,9 +1,11 @@
 import json
+from datetime import UTC, datetime
 from typing import Annotated
 
 import typer
+from rich.cells import cell_len, set_cell_size
 
-from smolreader import __version__, labels, lists
+from smolreader import doctor, labels, lists, paths, version
 from smolreader.adding import NotFound
 from smolreader.api import ConfigError, Reader, SitesError
 from smolreader.assist import AssistFailed, with_tags_of
@@ -11,12 +13,14 @@ from smolreader.model import Article, NoArticle, Story
 from smolreader.rank import posted_at
 from smolreader.urls import is_web_url
 
+MARKS = {"ok": "✓", "unset": "-", "fail": "✗"}
+
 app = typer.Typer()
 
 
 def _print_version(value: bool) -> None:
     if value:
-        typer.echo(f"smolreader {__version__}")
+        typer.echo(f"smolreader {version()}")
         raise typer.Exit()
 
 
@@ -31,13 +35,9 @@ def main(
     """Read the sites you follow in the terminal."""
     if context.invoked_subcommand is not None:
         return
-    from smolreader.tui.app import run  # Slow to import, and the other commands do not need it.
+    from smolreader.tui.app import start
 
-    try:
-        reader = Reader()
-    except SitesError as error:
-        raise _fail(str(error)) from error
-    run(reader)
+    start()
 
 
 @app.command("list")
@@ -110,6 +110,19 @@ def save(
         raise _fail(str(error)) from error
     if problem:
         raise _fail(problem)
+
+
+@app.command("doctor")
+def check_all() -> None:
+    """Check the settings, the sites and Ollama."""
+    checks = tuple(doctor.run(paths.config_dir(), paths.data_dir(), lambda: datetime.now(UTC)))
+    width = max(cell_len(check.name) for check in checks)
+    for check in checks:
+        typer.echo(f"{MARKS[check.status]} {set_cell_size(check.name, width)}  {check.detail}")
+        if check.fix:
+            typer.echo(f"{'':{width + 4}}{check.fix}")
+    if any(check.status == "fail" for check in checks):
+        raise typer.Exit(1)
 
 
 def _summarise(reader: Reader, article: Article) -> str | None:

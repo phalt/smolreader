@@ -151,7 +151,7 @@ class Smol(Static):
 
     def on_mount(self) -> None:
         self.set_interval(FRAME_S, self._advance)
-        self._redraw()
+        self.redraw()
 
     @property
     def mood(self) -> Mood:
@@ -162,13 +162,13 @@ class Smol(Static):
         if mood != self._mood:
             self._mood, self._tick = mood, 0
             if self.is_mounted:
-                self._redraw()
+                self.redraw()
 
     def _advance(self) -> None:
         self._tick += 1
-        self._redraw()
+        self.redraw()
 
-    def _redraw(self) -> None:
+    def redraw(self) -> None:
         name = frame_at(MOODS[self._mood], self._tick if look.animate else 0)
         wanted = (name, look, self.app.theme)
         if wanted == self._shown:

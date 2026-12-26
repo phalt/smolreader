@@ -2,10 +2,12 @@
 
 from collections.abc import Iterator
 from dataclasses import dataclass
-from typing import Literal
+from functools import cache
+from typing import TYPE_CHECKING, Literal
 
-from markdown_it import MarkdownIt
-from markdown_it.token import Token
+if TYPE_CHECKING:
+    from markdown_it import MarkdownIt
+    from markdown_it.token import Token
 
 Kind = Literal["paragraph", "heading", "list", "quote", "table", "code", "rule", "html"]
 
@@ -21,7 +23,6 @@ _KINDS: dict[str, Kind] = {
     "hr": "rule",
     "html_block": "html",
 }
-_PARSER = MarkdownIt("gfm-like", {"linkify": False})
 
 
 @dataclass(frozen=True)
@@ -33,6 +34,13 @@ class Block:
     source: str
     start: int
     end: int
+
+
+@cache
+def _parser() -> MarkdownIt:
+    from markdown_it import MarkdownIt
+
+    return MarkdownIt("gfm-like", {"linkify": False})
 
 
 def to_blocks(markdown: str) -> list[Block]:
@@ -47,7 +55,7 @@ def with_tokens(markdown: str) -> list[tuple[Block, list[Token]]]:
     lines = markdown.split("\n")
     blocks: list[tuple[Block, list[Token]]] = []
     inside: list[Token] = []
-    for token in _PARSER.parse(markdown):
+    for token in _parser().parse(markdown):
         if token.level == 0 and token.map is not None and token.type in _KINDS:
             start, end = token.map
             while end > start + 1 and not lines[end - 1].strip():
@@ -68,7 +76,7 @@ def adds_only_marks(source: str, marked: str) -> bool:
 
 
 def _pieces(markdown: str) -> Iterator[tuple[str, str, dict[str, str | int | float]]]:
-    for block in _PARSER.parse(markdown):
+    for block in _parser().parse(markdown):
         if block.type != "inline":
             yield block.type, block.content, block.attrs
         for token in block.children or []:

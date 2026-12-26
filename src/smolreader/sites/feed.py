@@ -8,8 +8,6 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
-import feedparser
-
 from smolreader.fetch import Page
 from smolreader.model import Sighting, Site, UrlKey
 from smolreader.text import clean_line, clean_text
@@ -26,6 +24,8 @@ class FeedError(Exception):
 
 
 def _parse(page: Page) -> Any:
+    import feedparser
+
     headers = {"content-type": page.media_type + (f"; charset={page.charset}" if page.charset else "")}
     # A stream, because feedparser opens text that looks like an address or a file name.
     # `text.clean_*` makes the text safe for a terminal, so feedparser does not need to change the HTML.

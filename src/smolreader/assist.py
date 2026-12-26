@@ -1,6 +1,4 @@
-"""Asks a local Ollama model for the summary and the tags of one article.
-
-Copied in part from smolscribe `summary/ollama.py` and `summary/labels.py` at commit 46ad055. `http.client` ignores
+"""Copied in part from smolscribe `summary/ollama.py` and `summary/labels.py` at commit 46ad055. `http.client` ignores
 the proxy settings of the shell, so the article goes only to the Ollama address.
 """
 
@@ -8,7 +6,7 @@ import json
 import re
 import socket
 import threading
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import closing, suppress
 from dataclasses import dataclass, replace
 from http.client import HTTPConnection, HTTPException, HTTPResponse, HTTPSConnection, IncompleteRead, InvalidURL
@@ -22,10 +20,12 @@ from smolreader.urls import is_web_url
 TIMEOUT_S = 600.0
 """Seconds with no new bytes. A model can read a long article for minutes before the first word."""
 CONNECT_TIMEOUT_S = 10.0
+LIST_TIMEOUT_S = 3.0
 MAX_TAGS = 4
 MAX_KNOWN_TAGS = 200
 MAX_DETAIL = 200
 MAX_ERROR_BYTES = 64_000
+MAX_LIST_BYTES = 1_000_000
 
 SCHEMA = {
     "type": "object",
@@ -92,14 +92,7 @@ class AssistCall:
 
     def run(self) -> Assisted:
         """Blocks until the reply is complete. Never raises for a bad server or a bad reply."""
-        try:
-            result = self._ask()
-        except TimeoutError:
-            result = _failed("unreachable", f"no reply from {self.ollama.base_url} in time")
-        except (OSError, IncompleteRead, InvalidURL, UnicodeError) as error:
-            result = _failed("unreachable", f"{self.ollama.base_url}: {error or type(error).__name__}")
-        except HTTPException as error:
-            result = _failed("bad_reply", f"not an HTTP reply: {error or type(error).__name__}")
+        result = _guarded(self.ollama.base_url, self._ask)
         with self._lock:
             self._sock = None
             return AssistFailed("cancelled", "cancelled") if self._cancelled else result
@@ -116,19 +109,13 @@ class AssistCall:
                     socket.socket.shutdown(self._sock, socket.SHUT_RDWR)
 
     def _ask(self) -> Assisted:
-        if not is_web_url(self.ollama.base_url):
-            return _failed("unreachable", f"not an http or https address: {self.ollama.base_url}")
-        parts = urlsplit(self.ollama.base_url)
-        secure = parts.scheme == "https"
-        connection = (HTTPSConnection if secure else HTTPConnection)(
-            parts.hostname or "", parts.port or (443 if secure else 80), timeout=min(self.timeout_s, CONNECT_TIMEOUT_S)
-        )
+        connection, path = _connection(self.ollama.base_url, min(self.timeout_s, CONNECT_TIMEOUT_S))
         with closing(connection):
             if not self._connect(connection):
                 return AssistFailed("cancelled", "cancelled")
             body = json.dumps(_request_body(self.ollama, self.article, self.known_tags)).encode()
             headers = {"Content-Type": "application/json"}
-            connection.request("POST", f"{parts.path.rstrip('/')}/api/chat", body, headers)
+            connection.request("POST", f"{path}/api/chat", body, headers)
             with connection.getresponse() as response:
                 reply = _read(response, self.ollama)
         return reply if isinstance(reply, AssistFailed) else _parse(reply, self.known_tags, self.ollama.model)
@@ -142,6 +129,54 @@ class AssistCall:
         with self._lock:
             self._sock = connection.sock
             return not self._cancelled
+
+
+def list_models(base_url: str, timeout_s: float = LIST_TIMEOUT_S) -> tuple[str, ...] | AssistFailed:
+    """The names of the models in Ollama. Blocks until the reply is complete. Never raises for a bad server."""
+
+    def ask() -> tuple[str, ...] | AssistFailed:
+        connection, path = _connection(base_url, timeout_s)
+        with closing(connection):
+            connection.request("GET", f"{path}/api/tags")
+            with connection.getresponse() as response:
+                body = response.read(MAX_LIST_BYTES)
+        if response.status != 200:
+            return _http_error(response.status, body)
+        models = (_json_object(body) or {}).get("models")
+        if not isinstance(models, list):
+            return _failed("bad_reply", f"not a list of models: {body[:MAX_DETAIL].decode(errors='replace')}")
+        names = (_safe_line(str(model.get("name") or "")) for model in models if isinstance(model, dict))
+        return tuple(name for name in names if name)
+
+    return _guarded(base_url, ask)
+
+
+def find_model(model: str, names: Iterable[str]) -> str | None:
+    """The name that Ollama uses for `model`. A model with no tag is `:latest`, and capitals make no difference."""
+    full = model if ":" in model.rpartition("/")[2] else f"{model}:latest"
+    return next((name for name in names if name.casefold() == full.casefold()), None)
+
+
+def _connection(base_url: str, timeout_s: float) -> tuple[HTTPConnection, str]:
+    if not is_web_url(base_url):
+        raise InvalidURL("not an http or https address")
+    parts = urlsplit(base_url)
+    secure = parts.scheme == "https"
+    connection = (HTTPSConnection if secure else HTTPConnection)(
+        parts.hostname or "", parts.port or (443 if secure else 80), timeout=timeout_s
+    )
+    return connection, parts.path.rstrip("/")
+
+
+def _guarded[T](base_url: str, ask: Callable[[], T]) -> T | AssistFailed:
+    try:
+        return ask()
+    except TimeoutError:
+        return _failed("unreachable", f"no reply from {base_url} in time")
+    except (OSError, IncompleteRead, InvalidURL, UnicodeError) as error:
+        return _failed("unreachable", f"{base_url}: {error or type(error).__name__}")
+    except HTTPException as error:
+        return _failed("bad_reply", f"not an HTTP reply: {error or type(error).__name__}")
 
 
 def _failed(reason: Literal["unreachable", "no_model", "too_long", "bad_reply"], detail: str) -> AssistFailed:

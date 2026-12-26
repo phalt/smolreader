@@ -21,6 +21,7 @@ KEYS = {
         ("/", "find a title"),
         ("r", "refresh"),
         ("a", "add a site"),
+        ("c", "settings"),
         ("q", "quit"),
     ],
     "Article": [

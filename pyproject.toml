@@ -17,7 +17,7 @@ dependencies = [
 ]
 
 [project.scripts]
-smolreader = "smolreader.cli:app"
+smolreader = "smolreader.__main__:main"
 
 [dependency-groups]
 dev = [
@@ -64,6 +64,7 @@ type = "layers"
 layers = [
     "smolreader.cli",
     "smolreader.tui",
+    "smolreader.doctor",
     "smolreader.api",
     "smolreader.adding",
     "smolreader.lists",

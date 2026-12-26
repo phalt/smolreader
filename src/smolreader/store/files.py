@@ -9,7 +9,8 @@ from pathlib import Path
 
 
 def write_atomic(path: Path, data: bytes) -> None:
-    """The file has the old bytes or the new bytes, never a part of them."""
+    """The file has the old bytes or the new bytes, never a part of them. A link stays a link."""
+    path = path.resolve()
     path.parent.mkdir(parents=True, exist_ok=True)
     handle, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.")
     try:
