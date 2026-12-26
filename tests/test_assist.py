@@ -1,20 +1,12 @@
-"""The fake Ollama is a real HTTP server. It sends chunks over HTTP/1.1, as Ollama does."""
-
-import json
-import socket
-import threading
 import time
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Literal
 
 import pytest
 
 from smolreader import assist
 from smolreader.assist import AssistCall, Assisted, AssistFailed, Ollama
 from smolreader.model import Article, Assist, UrlKey
+from tests.ollama import answer, closed_port_url, stream
 
 LONG_TEXT = "# Uv\n\n" + "Uv installs packages. " * 20_000 + "The last words."
 PROMPT_TOO_LONG = "the prompt is longer than the context length currently available to the model; shorten the prompt"
@@ -24,77 +16,6 @@ def article(markdown: str = LONG_TEXT) -> Article:
     return Article(UrlKey("a.org/uv"), "https://a.org/uv", "Uv is fast", None, None, markdown, len(markdown.split()))
 
 
-def stream(content: str, done_reason: str = "stop") -> list[object]:
-    half = len(content) // 2
-    return [
-        *(
-            {"message": {"role": "assistant", "content": part}, "done": False}
-            for part in (content[:half], content[half:])
-        ),
-        {"message": {"role": "assistant", "content": ""}, "done": True, "done_reason": done_reason},
-    ]
-
-
-def answer(summary: object = "Uv is fast.", tags: object = ("python",)) -> list[object]:
-    return stream(json.dumps({"summary": summary, "tags": tags}))
-
-
-@dataclass
-class FakeOllama:
-    """`lines` are JSON values, or bytes to send as they are. `then` is what comes after them."""
-
-    url: str = ""
-    status: int = 200
-    lines: list[object] = field(default_factory=answer)
-    then: Literal["end", "drop", "wait"] = "end"
-    silent: bool = False
-    delay_s: float = 0
-    requests: list[dict[str, Any]] = field(default_factory=list)
-    waits: threading.Event = field(default_factory=threading.Event)
-    client_left: threading.Event = field(default_factory=threading.Event)
-
-
-@pytest.fixture
-def ollama() -> Iterator[FakeOllama]:
-    fake = FakeOllama()
-
-    class Handler(BaseHTTPRequestHandler):
-        protocol_version = "HTTP/1.1"
-
-        def log_message(self, format: str, *args: object) -> None:
-            pass
-
-        def do_POST(self) -> None:
-            body = self.rfile.read(int(self.headers["Content-Length"]))
-            fake.requests.append({"path": self.path, **json.loads(body)})
-            self.close_connection = True
-            if fake.silent:
-                return self.wait()
-            time.sleep(fake.delay_s)
-            self.send_response(fake.status)
-            self.send_header("Transfer-Encoding", "chunked")
-            self.end_headers()
-            for line in fake.lines:
-                data = line if isinstance(line, bytes) else json.dumps(line).encode() + b"\n"
-                self.wfile.write(b"%x\r\n%s\r\n" % (len(data), data))
-            if fake.then == "end":
-                self.wfile.write(b"0\r\n\r\n")
-            elif fake.then == "wait":
-                self.wait()
-
-        def wait(self) -> None:
-            fake.waits.set()
-            if not self.connection.recv(1):
-                fake.client_left.set()
-
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-    threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True).start()
-    fake.url = f"http://127.0.0.1:{server.server_port}"
-    yield fake
-    server.shutdown()
-    server.server_close()
-
-
 def call(url: str, known_tags: tuple[str, ...] = (), markdown: str = LONG_TEXT, timeout_s: float = 5) -> AssistCall:
     return AssistCall(Ollama(url, "gemma3:12b", 16384), article(markdown), known_tags, timeout_s)
 
@@ -102,12 +23,6 @@ def call(url: str, known_tags: tuple[str, ...] = (), markdown: str = LONG_TEXT, 
 def failure(assisted: Assisted) -> AssistFailed:
     assert isinstance(assisted, AssistFailed)
     return assisted
-
-
-def closed_port_url() -> str:
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        return f"http://127.0.0.1:{sock.getsockname()[1]}"
 
 
 def test_gives_the_summary_and_tags(ollama):
