@@ -25,7 +25,7 @@ lint-imports: ## Check the import contracts in pyproject.toml
 
 test: ## Run the tests
 	uv run pytest -q tests/test_writer.py # It forks, and a parallel run has threads.
-	uv run pytest -q -n auto --ignore tests/test_writer.py
+	uv run pytest -q -n auto --dist worksteal --ignore tests/test_writer.py
 
 check: hooks lint ty lint-imports test ## Run every check. CI and the pre-push hook run this.
 

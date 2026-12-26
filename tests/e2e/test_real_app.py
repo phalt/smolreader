@@ -250,7 +250,7 @@ def test_a_summary_and_your_tags_go_in_the_saved_file(home: Path, web: Web, olla
         assert article(term)[:4] == ["   Summary", "   One file is enough.", "", "   Article"]
 
         term.press("T")
-        assert term.lines()[-1].startswith(" Tags  sqlite queues ")
+        term.wait_for(" Tags  sqlite queues ")
         assert term.lines()[-1].endswith("Enter: save  Esc: cancel")
         term.press(" ", *"Boring", "enter", "G")
         assert "   #sqlite #queues #Boring" in article(term)
@@ -309,18 +309,18 @@ def test_a_slow_page_and_a_page_that_can_be_another_one(home: Path, web: Web, si
         open_second(term)
         web.slow.add("/0")
         term.press("R")
-        assert term.lines()[-1].endswith("Esc: stop  v: highlight  n: note  s: save  ?: help")
+        term.wait_for("Esc: stop  v: highlight  n: note  s: save  ?: help")
         term.press("escape")
-        assert "Esc: back" in term.lines()[-1]
+        term.wait_for("Esc: back")
         web.slow.clear()
 
         web.articles["/0"] = "Prove that you are not a robot. " * 10
-        for key in ("escape", "R"):
+        for key, then in (("escape", "Esc: back"), ("R", "Updated")):
             term.press("R")
             term.wait_for("R: replace  Esc: keep  70 words, was 186")
             assert "I have shipped the same boring database" in term.text()
             term.press(key)
-        term.wait_for("Updated")
+            term.wait_for(then)
         assert "Prove that you are not a robot." in term.text()
         assert "I have shipped" not in term.text()
 
