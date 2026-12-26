@@ -64,6 +64,7 @@ type = "layers"
 layers = [
     "smolreader.cli",
     "smolreader.tui",
+    "smolreader.doctor",
     "smolreader.api",
     "smolreader.adding",
     "smolreader.lists",
