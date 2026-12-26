@@ -12,8 +12,7 @@ source: smolreader
 
 ## Summary
 
-> Written by gemma4:e4b. Most small services never outgrow one file.
-> So keep it.
+> Written by gemma4:e4b. Most small services never outgrow one file. So keep it.
 
 ## Notes
 

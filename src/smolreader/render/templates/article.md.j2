@@ -22,7 +22,7 @@ source: smolreader
 
 ## Summary
 
-{{ ("Written by " ~ model ~ ". " ~ summary) | quote }}
+{{ ("Written by " ~ model ~ ". " ~ summary) | one_line | quote }}
 {% endif %}
 {% if note %}
 

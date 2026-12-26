@@ -7,7 +7,7 @@ import pytest
 
 from smolreader.api import Reader
 from smolreader.lists import ALL, LATER, NOTES, SAVED, Entry, Place
-from smolreader.model import Article, Highlight
+from smolreader.model import Article, Assist, Highlight
 from smolreader.store.drafts import Link
 from smolreader.urls import url_key
 from tests.demo import NOW, STORIES, add_notes, article, write_home
@@ -59,6 +59,15 @@ def test_an_article_is_in_notes_until_the_vault_has_every_note(reader, tmp_path)
     assert titles(reader, NOTES) == []
     path.unlink()
     assert titles(reader, NOTES) == [], "you can delete or move the file"
+
+
+def test_a_summary_does_not_put_an_article_in_notes(reader):
+    reader.drafts.save_assist(KEY, Assist("Short.", ("sqlite",), "gemma4:e4b"))
+    assert titles(reader, NOTES) == []
+    reader.drafts.save_note(KEY, "Hm.")
+    reader.save(KEY)
+    reader.drafts.save_assist(KEY, Assist("Shorter.", ("sqlite", "queues"), "gemma4:e4b"))
+    assert titles(reader, NOTES) == []
 
 
 def test_deleted_notes_do_not_keep_an_article_in_notes(reader):

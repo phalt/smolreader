@@ -19,23 +19,34 @@ from smolreader.store.files import append_json_line, read_json_lines
 
 @dataclass(frozen=True)
 class Contents:
-    """The notes in a file. `highlights` has the inline note of each highlight ID."""
+    """What a file has besides the article. `highlights` has the inline note of each highlight ID."""
 
     note: str
     highlights: Mapping[str, str]
+    summary: str = ""
+    tags: tuple[str, ...] = ()
 
     @classmethod
     def of(cls, draft: Draft) -> Contents:
-        return cls(draft.note.strip(), {h.id: (h.note or "").strip() for h in draft.highlights})
+        highlights = {h.id: (h.note or "").strip() for h in draft.highlights}
+        summary, tags = (draft.assist.summary.strip(), draft.assist.tags) if draft.assist else ("", ())
+        return cls(draft.note.strip(), highlights, summary, tags)
 
     def new_in(self, later: Contents) -> Contents:
-        """The notes in `later` that are not here, or that changed."""
+        """What is in `later` and not here, or changed. To Obsidian, `#SQLite` and `#sqlite` are one tag."""
         note = later.note if later.note != self.note else ""
         changed = {id: text for id, text in later.highlights.items() if self._is_new(id, text)}
-        return Contents(note, changed)
+        summary = later.summary if later.summary != self.summary else ""
+        here = {tag.lower() for tag in self.tags}
+        return Contents(note, changed, summary, tuple(tag for tag in later.tags if tag.lower() not in here))
 
     def plus(self, added: Contents) -> Contents:
-        return Contents(added.note or self.note, {**self.highlights, **added.highlights})
+        return Contents(
+            note=added.note or self.note,
+            highlights={**self.highlights, **added.highlights},
+            summary=added.summary or self.summary,
+            tags=tuple(dict.fromkeys((*self.tags, *added.tags))),
+        )
 
     def _is_new(self, id: str, text: str) -> bool:
         return id not in self.highlights or bool(text and text != self.highlights[id])
@@ -43,8 +54,8 @@ class Contents:
 
 @dataclass(frozen=True)
 class SaveRecord:
-    """`sha256` is of the whole file after the save. `saved` is the date in the file. `contents` is every note that the
-    file has after the save. `section` is the text that a section save adds.
+    """`sha256` is of the whole file after the save. `saved` is the date in the file. `contents` is what the file has
+    after the save. `section` is the text that a section save adds.
     """
 
     state: Literal["save_started", "saved"]
@@ -153,7 +164,8 @@ def _parse(line: dict[str, Any]) -> SaveRecord | None:
     try:
         line["path"] = Path(line["path"])
         line["saved"] = date.fromisoformat(line["saved"])
-        line["contents"] = Contents(**line["contents"])
+        contents = Contents(**line["contents"])
+        line["contents"] = replace(contents, tags=tuple(contents.tags))
         return SaveRecord(**line)
     except KeyError, TypeError, ValueError:
         return None
