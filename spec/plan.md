@@ -103,8 +103,8 @@ Paul can use the app every day after R4: refresh, read, save. The plan was to us
 - [x] The open point of D18: after you edit the saved file, the dated section gets a new summary and new tags (D24).
 - [x] Unit: `t`, `T` and `Esc` in each state: no Ollama, a request that runs, a summary that is there, tags that you edited (`tests/tui/test_summary.py`). One test does this in the real app, at three sizes.
 - [x] Unit: a save after you edited the file adds the new summary and tags once, and changes no other byte. A record in `saves.jsonl` from before R7 still works (`tests/test_writer.py`).
-- [ ] Paul approves the screenshots.
-- [ ] Live: Paul reads 10 summaries beside their articles and finds no invented facts.
+- [x] Paul approves the screenshots (2026-12-26, PR 15).
+- [x] Paul reads 10 summaries beside their articles and finds no invented facts. Paul approved 14 from `gemma4:e4b` (2026-12-26, PR 15). They come from a cloud session, not from Paul's Mac.
 - [x] Perf: the reader still scrolls while a summary runs. Fails at 100 ms. `j` in 10,032 words, while the fake Ollama sends 50 tokens a second: median 8 ms, worst 10 ms, 20 keys, in a cloud session.
 
 ## R8. Settings and doctor
