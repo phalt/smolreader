@@ -85,7 +85,7 @@ Paul can use the app every day after R4: refresh, read, save. The plan was to us
 - [x] Unit: mouse and key selection on bold text, links and wrapped lines give the same quote.
 - [x] Unit: an inline note in a paragraph, a list, a table and a quote does not break the block in the saved file.
 - [x] Live: highlight and note an article, quit, open it again, save. The links and callouts work in Obsidian 1.15.1 on Linux, for a note in a paragraph, a list, a quote, a table and a code block.
-- [ ] Paul approves the screenshots.
+- [x] Paul approves the screenshots (2026-12-26, PR 14).
 - [x] Perf: key delay with 50 highlights in a 10,000 word article. Fails at 100 ms. The slowest key with a highlight is `h`: 29 ms (D22).
 
 ## R6. Add sites

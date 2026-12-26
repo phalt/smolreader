@@ -237,6 +237,16 @@ Amends §5.5, §5.6, D19.
 | `h`, highlight 50 | 1 | 25 ms | 25 ms |
 | A letter in the note | 5 | 5 ms | 10 ms |
 
+## D23. smolreader removes menus that `pydefuddle` keeps (Default, 2026-12-26)
+
+Amends §5.4, D3.
+
+- Defuddle keeps some menus, such as the `<div class="nav">` in a table cell on the oss-security pages. `pydefuddle` must match Defuddle, so `extract.py` removes these menus.
+- `extract.py` removes a block that has the name of a menu as its class or id, such as `nav`, `navbar` or `main-menu`. The block must also have three or more links, and links must be 60% or more of its text.
+- A feed entry keeps all its text.
+- The rule removed a block in two of the 250 test pages of Defuddle, and the output of all 250 stayed the same.
+- A menu with another name can still get through.
+
 ## D24. How the summary and the tags work (Default, 2026-12-26)
 
 Amends §5.7, §5.8, D16, D18.

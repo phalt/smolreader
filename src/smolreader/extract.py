@@ -20,6 +20,8 @@ from smolreader.text import clean_line, clean_text
 from smolreader.urls import is_web_url
 
 if TYPE_CHECKING:
+    from pydefuddle.dom import Document
+
     from smolreader.fetch import Page
 
 TIMEOUT_S = 60.0
@@ -36,6 +38,11 @@ _CANONICAL = re.compile(r"""\brel\s*=\s*["']?canonical\b""", re.IGNORECASE)
 _HREF = re.compile(r"""\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""", re.IGNORECASE)
 # Browsers read these two as windows-1252. With the real ones, the curly quotes of old pages become control codes.
 _WINDOWS = {"iso-8859-1", "latin-1", "latin1", "ascii", "us-ascii"}
+_MENU_NAME = re.compile(
+    r"(?:(?:top|main|site|page|global|primary)[-_]?)?(?:nav|navbar|navigation|menu|menubar)", re.IGNORECASE
+)
+_MENU_MIN_LINKS = 3
+_MENU_MIN_LINK_SHARE = 0.6
 # A feed entry is only the article, so no part of it is clutter.
 _FEED_OPTIONS = {
     "content_selector": "body",
@@ -155,12 +162,32 @@ def _date(text: str) -> str:
         return text
 
 
+def _remove_menus(document: Document) -> None:
+    """pydefuddle keeps some menus that are not a `<nav>`, such as `<div class="nav">` in a table cell."""
+    for block in document.query_selector_all("body [class], body [id]"):
+        if not any(_MENU_NAME.fullmatch(name) for name in (*block.class_name.split(), block.id)):
+            continue
+        links = block.get_elements_by_tag_name("a")
+        in_links = sum(_letters(link.text_content) for link in links)
+        if len(links) >= _MENU_MIN_LINKS and in_links >= _MENU_MIN_LINK_SHARE * (_letters(block.text_content) or 1):
+            block.remove()
+
+
+def _letters(text: str) -> int:
+    return len("".join(text.split()))
+
+
 def _child() -> None:
-    from pydefuddle import defuddle  # Slow to import, and only the child needs it.
+    # Slow to import.
+    from pydefuddle import Defuddle, DefuddleOptions
+    from pydefuddle.dom import parse_document
 
     signal.alarm(CHILD_LIFE_S)  # When the app dies, nothing else stops the child.
     request = json.load(sys.stdin.buffer)
-    result = defuddle(request["html"], request["url"], **request["options"])
+    document = parse_document(request["html"], request["url"])
+    if request["options"] != _FEED_OPTIONS:
+        _remove_menus(document)
+    result = Defuddle(document, url=request["url"], options=DefuddleOptions(**request["options"])).parse()
     found = {
         "title": result.title,
         "author": result.author,

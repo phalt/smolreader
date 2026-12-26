@@ -74,6 +74,31 @@ def test_xhtml_is_html():
     article(read(page(ARTICLE_HTML, "application/xhtml+xml")))
 
 
+MENU = "<ul>" + "".join(f'<li><a href="/{n}">Product {n}</a> <i>new</i>' for n in range(40)) + "</ul>"
+
+
+@pytest.mark.parametrize("name", ['class="nav"', 'class="wide NavBar"', 'id="menu"', 'id="main-menu"'])
+def test_an_article_does_not_start_with_the_menu_of_the_site(name):
+    body = f'<table width="100%"><tr><td><a href="/">Home</a><td><div {name}>{MENU}</div></table><pre>{WORDS}</pre>'
+    markdown = article(read(page(body.encode()))).markdown
+    assert "Product" not in markdown
+    assert WORDS in markdown
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        f'<div class="nav"><p>{WORDS} <a href="/1">a</a> <a href="/2">b</a> <a href="/3">c</a></p></div>',
+        f'<div class="navy">{MENU}</div>',
+        f'<div class="nav"><a href="/1">{WORDS}</a> <a href="/2">{WORDS}</a></div>',
+    ],
+    ids=["mostly text", "other name", "two links"],
+)
+def test_a_block_that_is_not_a_menu_stays(block):
+    body = f'<table width="100%"><tr><td>{block}</table><pre>{WORDS}</pre>'
+    assert "[" in article(read(page(body.encode()))).markdown
+
+
 def test_too_little_text():
     assert read(page(b"<p>" + b"word " * 49 + b"</p>")) == NoArticle("too_little_text")
     article(read(page(b"<p>" + b"word " * 50 + b"</p>")))
@@ -138,6 +163,11 @@ def test_a_feed_entry_keeps_all_its_text():
     found = article(extract_feed(html, KEY, URL, "From the feed", threading.Event()))
     assert found.title == "From the feed"
     assert found.markdown == f"- one\n- two\n\n{WORDS}\n\n[Related](https://sqlite.example.org/b)"
+
+
+def test_a_feed_entry_keeps_a_block_with_the_name_of_a_menu():
+    found = article(extract_feed(f'<div class="nav">{MENU}</div>', KEY, URL, "", threading.Event()))
+    assert "Product 39" in found.markdown
 
 
 def test_a_short_feed_entry_is_too_little_text():
