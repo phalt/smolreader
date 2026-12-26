@@ -1,6 +1,5 @@
 """Made-up sites, stories and one article with every kind of block. The app tests and the screenshots use them."""
 
-import json
 import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -8,8 +7,8 @@ from pathlib import Path
 from smolreader.adding import Found, NotFound
 from smolreader.api import Reader
 from smolreader.fetch import Page
-from smolreader.model import Article, Highlight, Sighting, Site
-from smolreader.store.drafts import Drafts, Link, draft_id
+from smolreader.model import Article, Assist, Highlight, Sighting, Site
+from smolreader.store.drafts import Drafts, Link
 from smolreader.store.events import EventLog
 from smolreader.store.snapshots import Snapshot, SnapshotStore
 from smolreader.urls import url_key
@@ -76,6 +75,9 @@ def copy(source: Path, target: Path) -> None:
 Most small services never need more than this. Measure your own writes for a week before you decide.
 """
 QUOTE = "Writes from many machines are the real limit."
+SUMMARY = (
+    "Most small services never outgrow one SQLite file. The author runs three products on it and lists where it broke."
+)
 
 
 def sightings(site: Site) -> tuple[Sighting, ...]:
@@ -131,13 +133,7 @@ def add_notes(data: Path) -> None:
     drafts.save_highlights(
         key, [Highlight("a", 1, start, start + len(QUOTE), QUOTE, "Steal this for the queue design.")]
     )
-    assist = {
-        "summary": "Most small services never outgrow one SQLite file. The author runs three products on it and lists "
-        "where it broke.",
-        "tags": ["sqlite", "databases"],
-        "model": "gemma4:e4b",
-    }
-    (data / "drafts" / draft_id(key) / "assist.json").write_text(json.dumps(assist))
+    drafts.save_assist(key, Assist(SUMMARY, ("sqlite", "databases"), "gemma4:e4b"))
 
 
 def _feed(name: str, tag: str, url: str, titles: list[str], *others: str) -> Found:

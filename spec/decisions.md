@@ -171,7 +171,7 @@ Amends §5.8, D9.
 - When the file is not where the last save put it, the next save makes a new file.
 - A rewrite keeps the first `saved` date, so a save with no change writes nothing.
 - When smolreader cannot know if a note is already in a file that you edited, it adds the note again. It never leaves one out.
-- After you edit the file, a new summary or new tags do not go in it. R7 decides that.
+- After you edit the file, a new summary or new tags do not go in it. D24 changes that.
 
 ## D20. How the screens work (Default, 2026-12-25)
 
@@ -246,6 +246,24 @@ Amends §5.4, D3.
 - A feed entry keeps all its text.
 - The rule removed a block in two of the 250 test pages of Defuddle, and the output of all 250 stayed the same.
 - A menu with another name can still get through.
+
+## D24. How the summary and the tags work (Default, 2026-12-26)
+
+Amends §5.7, §5.8, D16, D18.
+
+- `t` and `T` work in an article, not in the list. The summary shows at the top of the article, and the footer of the list has no room.
+- `config.toml` gets an `[ollama]` table with `model`, `url` and `num_ctx`. The defaults are the ones of smolscribe. With no `model`, `t` says `No model in` and the path of `config.toml`.
+- `Esc` ends one thing at a time, as in D22. The request comes after the note box and before the article. So `Esc` in a note does not stop a summary. When you leave the article, the request also stops.
+- You can read, highlight and save while the request runs. When you are at the start of the article, the summary shows there. In other places the text does not move, and the app says `Summary ready`. A cursor always stays in view. When there is no room for the summary above it, the app also says `Summary ready`.
+- A second `t` replaces the summary. It keeps the tags when there are any, because you can have edited them. To get new suggestions, remove all tags with `T` and press `t`.
+- `T` works with Ollama off, and before the first `t`. It opens one line in the place of the footer.
+- The footer of the article shows `t: summary` in the place of `d: discuss`, because 80 columns have no room for both. `d` still works, and `?` shows it.
+- "The tags that you already used" are the tags in your saved articles, the most used first. A suggestion that you did not save does not count. A tag that you type keeps its capitals, but a tag that you already used gets that spelling.
+- After you edit the saved file, the next save puts a new summary and new tags in the dated section. The tags are in the text there, as `#sqlite`, because smolreader never changes the start of a file that you edited. Obsidian finds them the same way. A tag that you remove later stays in that file.
+- `smolreader save <url> --summary` gets a summary before it saves. When Ollama fails, it saves the article without one, says why, and exits with code 1.
+- The request says after the article, too, which language to use. With the rule only at the start, `gemma4:e4b` wrote about one long English article in French or Spanish, 5 times of 5.
+- The model must not guess if the author is a man or a woman. Without that rule, it wrote "he" about an author whose article does not say so. With the rule, it still did that in 1 of 6 tries.
+- Tried with Ollama 0.40.26 and `gemma4:e4b` on a cloud computer with 4 cores and no GPU: 35 s for an article of 370 words. Nobody has measured it on Paul's Mac.
 
 ## Open questions
 

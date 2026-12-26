@@ -15,6 +15,7 @@ from smolreader.fetch import MAX_BYTES
 from smolreader.model import Article, Highlight, NoArticle
 from smolreader.store.drafts import Drafts
 from smolreader.urls import url_key
+from tests.ollama import answer, closed_port_url, use_ollama
 
 ARTICLE_HTML = (Path(__file__).parent / "fixtures" / "article.html").read_bytes()
 FEED_HTML = "<p>" + "feed " * 60 + "</p>"
@@ -199,8 +200,8 @@ class Terminal:
         self.config.parent.mkdir(parents=True)
         self.config.write_text('vault = "~/Documents/Second Brain"\nfolder = "Reading/Articles"\n')
 
-    def save(self, url: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
-        command = [Path(sys.executable).with_name("smolreader"), "save", url]
+    def save(self, url: str, *options: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+        command = [Path(sys.executable).with_name("smolreader"), "save", url, *options]
         environment = os.environ | {"HOME": str(self.home)}
         return subprocess.run(command, capture_output=True, text=True, env=environment, cwd=cwd or self.home)
 
@@ -240,6 +241,40 @@ def test_save_again_after_a_highlight_and_after_an_edit(site, terminal):
     assert terminal.save(url).stdout == f"{path}\n"
     assert path.read_text() == f"{edited}\n## Added {date.today()}\n\n### Notes\n\nA late note.\n"
     assert terminal.files() == [path]
+
+
+def test_save_with_a_summary(site, terminal, ollama):
+    use_ollama(terminal.config.parent, ollama.url)
+    ollama.lines = answer("One file is enough.", ["sqlite", "queues"])
+    result = terminal.save(f"{site}/enough", "--summary")
+    [path] = terminal.files()
+    assert (result.returncode, result.stdout, result.stderr) == (0, f"{path}\n", "")
+    text = path.read_text()
+    assert '\ntags: ["sqlite", "queues"]\n' in text
+    assert "\n## Summary\n\n> Written by gemma4:e4b. One file is enough.\n\n## Article\n" in text
+    assert "Known tags: none yet\n\nTitle: Why SQLite is enough\n" in ollama.requests[0]["messages"][1]["content"]
+
+    ollama.lines = answer("Another summary.", ["other"])
+    assert terminal.save(f"{site}/enough", "--summary").returncode == 0
+    assert '\ntags: ["sqlite", "queues"]\n' in path.read_text() and "Another summary." in path.read_text()
+    assert "Known tags: sqlite, queues\n" in ollama.requests[1]["messages"][1]["content"]
+
+
+def test_save_with_no_ollama_saves_the_article_and_says_why(site, terminal):
+    url = closed_port_url()
+    use_ollama(terminal.config.parent, url)
+    result = terminal.save(f"{site}/enough", "--summary")
+    [path] = terminal.files()
+    assert (result.returncode, result.stdout, result.stderr) == (1, f"{path}\n", f"No reply from {url}\n")
+    assert "## Article" in path.read_text() and "## Summary" not in path.read_text()
+
+
+def test_save_with_a_summary_and_no_model_asks_for_no_page(site, terminal):
+    requests = len(Handler.seen)
+    result = terminal.save(f"{site}/enough", "--summary")
+    assert (result.returncode, result.stdout) == (1, "")
+    assert result.stderr == f"No model in {terminal.config}\n"
+    assert len(Handler.seen) == requests and terminal.files() == []
 
 
 def test_save_uses_your_template(site, terminal):

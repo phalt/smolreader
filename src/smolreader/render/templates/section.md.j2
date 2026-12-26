@@ -1,6 +1,18 @@
 {% import "highlights.md.j2" as highlights_list %}
 
 ## Added {{ added }}
+{% if summary %}
+
+### Summary
+
+{{ ("Written by " ~ model ~ ". " ~ summary) | one_line | quote }}
+{% endif %}
+{% if tags %}
+
+### Tags
+
+#{{ tags | join(" #") }}
+{% endif %}
 {% if note %}
 
 ### Notes

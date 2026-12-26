@@ -3,7 +3,6 @@ from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
-from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
@@ -14,40 +13,27 @@ from smolreader import labels
 from smolreader.api import Reader
 from smolreader.highlights import Range, around, touched, with_note, with_parts, without
 from smolreader.lists import Entry
-from smolreader.model import Highlight, NoArticle
+from smolreader.model import Assist, Highlight, NoArticle
 from smolreader.store.drafts import Draft
 from smolreader.tui.page import Page, page_of, title_line
-from smolreader.tui.screens.base import ArticleKeys
 from smolreader.tui.screens.confirm import ConfirmScreen
-from smolreader.tui.theme import colors
+from smolreader.tui.screens.summary import SummaryKeys
+from smolreader.tui.widgets.keybar import KeyBar
 from smolreader.tui.widgets.notes import NotesPanel
 from smolreader.tui.widgets.reading import Cursor, ReadingView
-from smolreader.tui.widgets.smol import FRAME_S, Mood, bar_face
+from smolreader.tui.widgets.smol import Face
 
-CHEER_S = 3
 KEEP_AFTER_S = 0.3
 WIDE = 100
 """From this width, the box for a note goes beside the article. Below it, the box has the lower half."""
-KEYS = {
-    "reading": "Esc: back  v: highlight  n: note  s: save  d: discuss  ?: help",
-    "cursor": "j k: sentence  {h}  i: inline note  v: select  Esc: done",
-    "selecting": "w b: word  {h}  i: inline note  Esc: cancel",
-    "mouse": "{h}  i: inline note  Esc: cancel",
-    "elsewhere": "Esc: cancel",
-    "beside": "Esc: close note  Tab: write  v: highlight  s: save",
-    "writing": "Esc: done  Tab: article",
-}
 
 
-class ArticleScreen(ArticleKeys):
+class ArticleScreen(SummaryKeys):
     CSS = """
     #body { padding: 1 0; }
     #message { width: 1fr; padding: 0 3; display: none; }
     #body.half { layout: vertical; }
     #body.half NotesPanel { width: 100%; height: 50%; border-left: none; border-top: solid $panel; padding: 0 3; }
-    #face { width: 8; }
-    #footer { height: 1; padding: 0 1; }
-    #keys { width: 1fr; }
     """
     BINDINGS = [
         Binding("escape", "escape", priority=True),  # Textual ends a mouse selection before other keys.
@@ -63,9 +49,6 @@ class ArticleScreen(ArticleKeys):
         self._entry = entry
         self.cancel = threading.Event()
         self.page: Page | None = None
-        self.mood: Mood = "looking_up"
-        self.tick = 0
-        self.face = ""
         self.writing_on: str | None = None
         """The ID of the highlight whose note is in the box, or None for the general note."""
         self.unkept: Timer | None = None
@@ -80,18 +63,15 @@ class ArticleScreen(ArticleKeys):
             yield Static("Loading", id="message")
             yield ReadingView()
             yield NotesPanel()
-        with Horizontal(id="footer"):
-            yield Static(id="face")
-            yield Static(id="keys")
+        yield KeyBar()
 
     def on_mount(self) -> None:
         self.query_one("#message").display = True
         self.view, self.notes = self.query_one(ReadingView), self.query_one(NotesPanel)
+        self.keys, self.face = self.query_one(KeyBar), self.query_one(Face)
         self.view.focus()
         self._draw_keys()
         self._draw_title()
-        self._advance()
-        self.set_interval(FRAME_S, self._advance)
         self.main.in_background(self._read, self._show)
 
     def on_unmount(self) -> None:
@@ -113,7 +93,7 @@ class ArticleScreen(ArticleKeys):
     def _show(self, result: Page | NoArticle) -> None:
         if self.cancel.is_set():
             return
-        self.mood = "reading"
+        self.face.set_mood("reading")
         message = self.query_one("#message", Static)
         if isinstance(result, NoArticle):
             message.update(f"{labels.NO_ARTICLE[result.reason]}\n\no: browser")
@@ -139,10 +119,9 @@ class ArticleScreen(ArticleKeys):
         mode = self.view.mode
         if self.notes.writing:
             mode = "writing" if self.notes.focused else "beside" if mode == "reading" else mode
-        if mode == "reading" and self.selections:
-            mode = "elsewhere"
-        h = "h: remove" if self._chosen() else "h: highlight"
-        self.query_one("#keys", Static).update(Text(KEYS[mode].format(h=h), colors.muted, no_wrap=True))
+        if mode == "reading" and (self.selections or self.call):
+            mode = "elsewhere" if self.selections else "summarising"
+        self.keys.show(mode, "remove" if self._chosen() else "highlight")
 
     def on_reading_view_changed(self) -> None:
         self._draw_keys()
@@ -164,6 +143,20 @@ class ArticleScreen(ArticleKeys):
                 write()
             except OSError as error:
                 self.main.say(f"Not stored: {error}", error=True)
+
+    @property
+    def draft(self) -> Draft | None:
+        return self.page.draft if self.page else None
+
+    def call_changed(self) -> None:
+        self.face.set_mood("thinking" if self.call else "reading")
+        self._draw_keys()
+
+    def set_assist(self, assist: Assist) -> None:
+        if self.page:
+            draft = replace(self.page.draft, assist=assist)
+            self._store(draft, lambda: self.reader.drafts.save_assist(draft.article.key, assist))
+            self._show_page()
 
     # Highlights
 
@@ -279,16 +272,6 @@ class ArticleScreen(ArticleKeys):
         article = self.page.draft.article if self.page else None
         self.query_one("#title", Static).update(title_line(self._entry, article, self.size.width - 2))
 
-    def _advance(self) -> None:
-        face = bar_face(self.mood, self.tick)
-        self.tick += 1
-        if (key := f"{face.plain}{face.style}") != self.face:
-            self.face = key
-            self.query_one("#face", Static).update(face)
-
-    def _set_mood(self, mood: Mood) -> None:
-        self.mood, self.tick = mood, 0
-
     def action_escape(self) -> None:
         """Ends the innermost thing."""
         if self.notes.focused:
@@ -300,11 +283,14 @@ class ArticleScreen(ArticleKeys):
             self.view.place(Cursor(self.view.cursor.at) if self.view.cursor.selecting else None)
         elif self.notes.writing:
             self._close_note()
+        elif self.call:
+            self.stop_summary()
         else:
             self.action_back()
 
     def action_back(self) -> None:
         self.cancel.set()
+        self.stop_summary()
         self.dismiss()
 
     def action_save(self) -> None:
@@ -314,5 +300,4 @@ class ArticleScreen(ArticleKeys):
 
     def _saved(self, result: Path | str) -> None:
         if isinstance(result, Path) and self.is_attached:
-            self._set_mood("done")
-            self.set_timer(CHEER_S, lambda: self._set_mood("reading"))
+            self.face.cheer()

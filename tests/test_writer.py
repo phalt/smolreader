@@ -1,5 +1,6 @@
 """Saves to a real folder. The crash tests kill a real process before each line of the code that writes."""
 
+import json
 import os
 import sys
 import threading
@@ -15,7 +16,7 @@ import pytest
 
 from smolreader import writer
 from smolreader.config.file import ConfigError
-from smolreader.model import Article, Highlight, UrlKey
+from smolreader.model import Article, Assist, Highlight, UrlKey
 from smolreader.store import files
 from smolreader.store.drafts import Draft
 from smolreader.store.saves import Saves
@@ -32,6 +33,7 @@ LIMIT = Highlight("h1", 1, 0, 6, "Writes", "Steal this.")
 COPY = Highlight("h2", 2, 0, 8, "One file", "Try a copy.")
 FIRST = Draft(ARTICLE, highlights=(LIMIT,), note="General note.")
 SECOND = replace(FIRST, highlights=(LIMIT, COPY))
+SUMMARISED = replace(FIRST, assist=Assist("One file is enough.", ("sqlite", "Queues"), "gemma4:e4b"))
 MINE = b"\nMy own words.\n"
 
 
@@ -128,6 +130,58 @@ def test_a_note_that_you_deleted_adds_nothing(home):
     edited = edit(path)
     home.save(replace(SECOND, highlights=(replace(LIMIT, note=None),), note=""), DAY_2)
     assert path.read_bytes() == edited
+
+
+def test_a_summary_goes_in_its_place_in_a_file_that_you_did_not_edit(home):
+    path = home.save(FIRST)
+    assert home.save(SUMMARISED, DAY_2) == path
+    text = path.read_text()
+    assert '\ntags: ["sqlite", "Queues"]\n' in text and "## Added" not in text
+    assert "\n## Summary\n\n> Written by gemma4:e4b. One file is enough.\n\n## Notes\n" in text
+
+
+def test_after_an_edit_a_new_summary_and_new_tags_go_in_a_section_once(home):
+    path = home.save(FIRST)
+    edited = edit(path)
+    home.save(SUMMARISED, DAY_2)
+    added = edited + (
+        b"\n## Added 2026-12-26\n\n### Summary\n\n> Written by gemma4:e4b. One file is enough.\n"
+        b"\n### Tags\n\n#sqlite #Queues\n"
+    )
+    assert path.read_bytes() == added
+    home.save(SUMMARISED, DAY_3)
+    assert path.read_bytes() == added
+
+    changed = replace(SUMMARISED, assist=Assist("One file is enough.", ("SQLite", "limits"), "gemma3:12b"))
+    home.save(changed, DAY_3)
+    added += b"\n## Added 2026-12-27\n\n### Tags\n\n#limits\n"
+    assert path.read_bytes() == added
+    for draft in (changed, SUMMARISED, FIRST):
+        home.save(draft, DAY_3)
+        assert path.read_bytes() == added, "a tag or a summary that you removed adds nothing"
+    home.save(replace(SUMMARISED, assist=Assist("Two files.", (), "gemma3:12b")), DAY_3)
+    assert path.read_bytes() == added + (
+        b"\n## Added 2026-12-27\n\n### Summary\n\n> Written by gemma3:12b. Two files.\n"
+    )
+
+
+@pytest.mark.parametrize("edited", [False, True])
+def test_a_save_from_before_the_summary_still_works(home, edited):
+    path = home.save(FIRST)
+    log = home.data / "saves.jsonl"
+    records = [json.loads(line) for line in log.read_text().splitlines()]
+    for record in records:
+        del record["contents"]["summary"], record["contents"]["tags"]
+    log.write_text("".join(f"{json.dumps(record)}\n" for record in records))
+    if edited:
+        edit(path)
+    before = path.read_bytes()
+    assert home.save(FIRST, DAY_2) == path
+    assert path.read_bytes() == before
+    assert home.save(SUMMARISED, DAY_2) == path
+    text = path.read_text()
+    assert text.count("One file is enough.") == 1 and text.count("Steal this.") == before.count(b"Steal this.")
+    assert ("## Added 2026-12-26" in text) is edited
 
 
 @pytest.mark.parametrize("move", [Path.unlink, lambda path: path.rename(path.parent.parent / "Moved.md")])

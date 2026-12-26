@@ -70,7 +70,7 @@ layers = [
     "smolreader.writer | smolreader.extract",
     "smolreader.render",
     "smolreader.sites | smolreader.config",
-    "smolreader.rank | smolreader.fetch",
+    "smolreader.rank | smolreader.fetch | smolreader.assist",
     "smolreader.store",
     "smolreader.highlights",
     "smolreader.prose",

@@ -25,11 +25,9 @@ def test_a_draft_has_your_notes_and_the_reply_of_the_model(tmp_path):
     drafts.save_article(ARTICLE, LINKS, [KEY])
     drafts.save_highlights(KEY, highlights)
     drafts.save_note(KEY, "my\r\nnote\n")
-    reply = {"model": "gemma4:e4b", "summary": "Short.", "tags": ["japan"]}
-    (tmp_path / "drafts" / draft_id(KEY) / "assist.json").write_text(json.dumps(reply))
-    assert drafts.load(KEY) == Draft(
-        ARTICLE, LINKS, tuple(highlights), "my\r\nnote\n", Assist("Short.", ("japan",), "gemma4:e4b"), (KEY,)
-    )
+    assist = Assist("短い。", ("japan",), "gemma4:e4b")
+    drafts.save_assist(KEY, assist)
+    assert drafts.load(KEY) == Draft(ARTICLE, LINKS, tuple(highlights), "my\r\nnote\n", assist, (KEY,))
 
 
 def test_a_new_copy_of_the_article_keeps_your_notes(tmp_path):
@@ -61,3 +59,15 @@ def test_a_highlight_that_you_broke_does_not_show_and_stays_in_the_file(tmp_path
         draft = drafts.load(KEY)
         assert draft and draft.highlights == (good,)
     assert path.read_text().splitlines()[1:] == [broken]
+
+
+@pytest.mark.parametrize("broken", [{"summary": 3}, {"tags": "japan"}, {"tags": ["japan", 3]}, {"model": None}])
+def test_a_reply_that_you_broke_is_no_reply(tmp_path, broken):
+    drafts = Drafts(tmp_path)
+    drafts.save_article(ARTICLE, LINKS, [KEY])
+    reply = {"summary": "Short.", "tags": ["japan"], "model": "gemma4:e4b"}
+    path = tmp_path / "drafts" / draft_id(KEY) / "assist.json"
+    for text, expected in [(reply, Assist("Short.", ("japan",), "gemma4:e4b")), (reply | broken, None)]:
+        path.write_text(json.dumps(text))
+        draft = drafts.load(KEY)
+        assert draft and draft.assist == expected

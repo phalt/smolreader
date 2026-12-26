@@ -65,6 +65,8 @@ class ArticleView(ScrollView, can_focus=True):
     def show(self, proses: Sequence[Prose], highlights: Sequence[Highlight] = ()) -> None:
         """The line that you read stays where it is, also when a note above it goes or comes."""
         same, place = proses == self.proses, self._place()
+        if not same:
+            self.selected = self._moved(self.selected, proses)
         self.proses = proses
         by_block: dict[int, list[Highlight]] = {}
         for highlight in highlights:
@@ -75,6 +77,12 @@ class ArticleView(ScrollView, can_focus=True):
         else:
             self._lay_out()
             self._go_back(place)
+
+    def _moved(self, selection: Selection | None, proses: Sequence[Prose]) -> Selection | None:
+        at = {prose.number: index for index, prose in enumerate(proses) if prose.number}
+        numbers = [(end, self.proses[end.y].number) for end in selection or () if end is not None]
+        ends = [Offset(end.x, at[number]) for end, number in numbers if number]
+        return Selection(*ends) if len(ends) == 2 else None
 
     def on_resize(self, event: Resize) -> None:
         place = self._place()
