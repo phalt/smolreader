@@ -243,9 +243,11 @@ Amends §5.7, §5.8, D16, D18.
 
 - `t` and `T` work in an article, not in the list. The summary shows at the top of the article, and the footer of the list has no room.
 - `config.toml` gets an `[ollama]` table with `model`, `url` and `num_ctx`. The defaults are the ones of smolscribe. With no `model`, `t` says `No model in config.toml`.
-- `Esc` stops a request first, before it ends any other thing. When you leave the article, the request also stops.
+- `Esc` ends one thing at a time, as in D22. The request comes after the note box and before the article. So `Esc` in a note does not stop a summary. When you leave the article, the request also stops.
+- You can read, highlight and save while the request runs. When you are at the start of the article, the summary shows there. In other places the text does not move, and the app says `Summary ready`.
 - A second `t` replaces the summary. It keeps the tags when there are any, because you can have edited them. To get new suggestions, remove all tags with `T` and press `t`.
-- `T` works with Ollama off, and before the first `t`.
+- `T` works with Ollama off, and before the first `t`. It opens one line in the place of the footer.
+- The footer of the article shows `t: summary` in the place of `d: discuss`, because 80 columns have no room for both. `d` still works, and `?` shows it.
 - "The tags that you already used" are the tags in your saved articles, the most used first. A suggestion that you did not save does not count.
 - After you edit the saved file, the next save puts a new summary and new tags in the dated section. The tags are in the text there, as `#sqlite`, because smolreader never changes the start of a file that you edited. Obsidian finds them the same way. A tag that you remove later stays in that file.
 - `smolreader save <url> --summary` gets a summary before it saves. When Ollama fails, it saves the article without one, says why, and exits with code 1.
