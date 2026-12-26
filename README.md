@@ -2,7 +2,7 @@
 
 A small terminal reader for the sites you follow. You read an article as clean text, highlight it, write notes, and keep it as a Markdown file in your vault.
 
-smolreader is not finished. You can read, highlight and save articles, write notes, and get summaries from a model on your computer. [spec/plan.md](spec/plan.md) shows what comes next.
+smolreader is not finished. You can read, highlight and save articles, write notes, get summaries from a model on your computer, and change the settings in the app. [spec/plan.md](spec/plan.md) shows what comes next.
 
 ## Follow sites
 
@@ -60,6 +60,7 @@ uv run smolreader
 | `s` | save the article in your vault |
 | `l` | put the article in Later, or take it out |
 | `a` | add a site |
+| `c` | change the settings |
 | `x` | hide the article |
 | `d` `o` | open the discussion or the page in your browser |
 | `e` | open the saved file in `$VISUAL` or `$EDITOR` |
@@ -77,16 +78,53 @@ uv run smolreader list --json
 
 The list shows the last 14 days. One site also shows older posts that are still in its feed. smolreader asks each site at most once in 10 minutes.
 
+## Change the settings
+
+Press `c` in the list. You can change the vault, the folder in the vault, the theme, the model, and Smol, the mascot. `Enter` changes a row. A theme and a new look of Smol show while you move in the list. `Ctrl+S` saves, and `Esc` goes back to the articles. If you have changes that you did not save, smolreader asks first.
+
+The settings are in `~/.config/smolreader/config.toml`. You can also edit that file:
+
+```toml
+vault = "~/Documents/My Vault"
+folder = "Reading"          # a folder in the vault
+theme = "catppuccin-mocha"
+
+[mascot]
+body = "cat"
+colour = "mauve"
+size = "normal"
+item = "crown"
+animate = true
+```
+
+Each line is optional. The app writes only the values that you change, so your comments and the order stay. If the file has an error, the app shows it and does not write.
+
+## Find a problem
+
+```sh
+uv run smolreader doctor
+```
+
+The command checks the settings, the vault, each site and Ollama. `✓` is good, `-` is something that you did not set up, and `✗` is a problem. The line below a problem tells you what to do. With a problem, the exit code is 1.
+
+```text
+✓ Config       ~/.config/smolreader/config.toml
+✓ Theme        Catppuccin Mocha
+✗ Vault        Not a folder: ~/Documents/My Vault
+               Press c in smolreader
+✓ Hacker News  30 articles
+✓ Lobsters     25 articles
+- Ollama       No model
+               Press c in smolreader
+```
+
+smolreader asks each site at most once in 10 minutes, also here. If it asked a site a short time ago, you see the result of that time.
+
 ## Save an article
 
-1. Put the path of your vault in `~/.config/smolreader/config.toml`:
+1. Set your vault. Press `c` in the app, then `Enter` on `Vault`.
 
-	```toml
-	vault = "~/Documents/My Vault"
-	folder = "Reading"   # optional, a folder in the vault
-	```
-
-2. Run `smolreader save <url>`. It prints the path of the new file.
+2. Press `s` on an article, or run `smolreader save <url>`. The command prints the path of the new file.
 
 Save the same article again to add your new highlights, notes, summary and tags. If you did not edit the file, smolreader writes it again. If you edited it, smolreader adds a dated section to the end and changes nothing else.
 
@@ -96,20 +134,20 @@ To change the format of the file, copy [article.md.j2](src/smolreader/render/tem
 
 1. Install [Ollama](https://ollama.com) and get a model, for example with `ollama pull gemma4:e4b`.
 
-2. Put the model at the end of `~/.config/smolreader/config.toml`:
-
-	```toml
-	[ollama]
-	model = "gemma4:e4b"
-	url = "http://localhost:11434"   # optional
-	num_ctx = 32768                  # optional, the size of the context in tokens
-	```
+2. Press `c` in the app, then `Enter` on `Model`, and choose the model.
 
 3. Press `t` in an article. The summary shows at the top, and the tags show at the end.
 
 You can read, highlight and save while the model works. `Esc` stops it. When you press `t` again, you get a new summary and your tags stay. To get new tags, remove all tags with `T` first. `T` also works without Ollama.
 
-The model gets the tags that are in your saved articles, and it must use them when they fit. When the article does not fit in the context, smolreader says `Too long for gemma4:e4b`. It never cuts the article. Use a larger `num_ctx`.
+The model gets the tags that are in your saved articles, and it must use them when they fit. When the article does not fit in the context, smolreader says `Too long for gemma4:e4b`. It never cuts the article. Use a larger `num_ctx`. That value and the address of Ollama are only in `config.toml`:
+
+```toml
+[ollama]
+model = "gemma4:e4b"
+url = "http://localhost:11434"
+num_ctx = 32768                  # the size of the context in tokens
+```
 
 You can also save an article with a summary:
 
