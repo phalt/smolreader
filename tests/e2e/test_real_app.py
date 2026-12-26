@@ -203,3 +203,31 @@ def test_no_sites(home: Path, web: Web):
 
 def test_the_demo_has_the_stories_that_the_tests_name():
     assert [STORIES[number][0] for number in (2, 0)] == [FIRST, SECOND]
+
+
+def test_highlight_write_notes_quit_and_save(home: Path, web: Web):
+    with start(home) as term:
+        ready(term)
+        term.press("j", "enter")
+        term.wait_for("I have shipped the same boring database")
+        term.press("v", "j", "h")
+        term.wait_for("h: remove")
+        term.press("i", *"Steal this", "escape")
+        term.wait_for("▌ Steal this")
+        term.press("escape", "n", *"Good one")  # And quit, with the box open.
+    with start(home) as term:
+        ready(term)
+        term.press("j", "enter")
+        term.wait_for("▌ Steal this")
+        assert "Good one" in term.text()
+        term.press("s")
+        term.wait_for("Saved: ")
+        [note] = home.glob("Documents/Obsidian Vaults/My Vault/Reading/Articles from the web/*.md")
+        text = note.read_text()
+        assert "## Notes\n\nGood one\n" in text
+        assert "==Writes from many machines are the real limit.==" in text
+        assert "> [!note] Writes from many machines are the real limit.\n> Steal this\n" in text
+        term.press("escape")
+        ready(term)
+        term.press("left", "down", "down")
+        term.wait_for("Notes, ")

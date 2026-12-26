@@ -72,6 +72,7 @@ layers = [
     "smolreader.sites | smolreader.config",
     "smolreader.rank | smolreader.fetch",
     "smolreader.store",
+    "smolreader.highlights",
     "smolreader.prose",
     "smolreader.blocks | smolreader.urls | smolreader.text | smolreader.paths | smolreader.labels",
     "smolreader.model",

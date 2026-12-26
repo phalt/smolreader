@@ -14,7 +14,7 @@ from smolreader.tui.screens.add import AddScreen
 from smolreader.tui.screens.listing import ListScreen
 from smolreader.tui.widgets.lists import Articles, Sidebar
 from tests.demo import NOW, DemoReader, write_home
-from tests.tui.test_article import until
+from tests.tui.conftest import until
 
 
 class SlowReader(DemoReader):

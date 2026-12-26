@@ -74,24 +74,25 @@ Paul can use the app every day after R4: refresh, read, save. Use it for a week 
 - [x] The screens match `smolreader-mock.png` at 80 columns, with the Later and Notes rows added. `/` filters the titles (D15).
 - [x] Unit: `to_blocks` on headings, lists, tables, quotes, code and footnotes.
 - [x] Live: the real app in a pseudo-terminal at 80x24, 100x30 and 160x45. Refresh, open, scroll with `j` and `k` (D19), save, open the browser, hide, add to Later.
-- [ ] Paul approves the screenshots.
+- [x] Paul approves the screenshots (2026-12-26, PR 11).
 - [x] Perf: key delay in a 10,000 word article, and in the list while `pydefuddle` reads a page of 1.1 MB. Fails at 100 ms.
 
 ## R5. Highlights and notes
 
 - [x] Prototype: PR 3 compared a cursor that is always on with one that `v` shows. Paul chose `v` (D19).
-- [ ] Unit: each key in D19, in each state: no cursor, cursor, selection.
-- [ ] Unit: only a cursor move with `j` or `k` scrolls the text. In the spike, the start of a selection after `Space` moved the text by 3 or 4 lines. Do not copy that part.
-- [ ] Unit: mouse and key selection on bold text, links and wrapped lines give the same quote.
-- [ ] Unit: an inline note in a paragraph, a list, a table and a quote does not break the block in the saved file.
-- [ ] Live: highlight and note an article, quit, open it again, save. The links and callouts work in Obsidian.
-- [ ] Perf: key delay with 50 highlights in a 10,000 word article. Fails at 100 ms.
+- [x] Unit: each key in D19, in each state: no cursor, cursor, selection.
+- [x] Unit: only a cursor move with `j` or `k` scrolls the text. In the spike, the start of a selection after `Space` moved the text by 3 or 4 lines. Do not copy that part.
+- [x] Unit: mouse and key selection on bold text, links and wrapped lines give the same quote.
+- [x] Unit: an inline note in a paragraph, a list, a table and a quote does not break the block in the saved file.
+- [x] Live: highlight and note an article, quit, open it again, save. The links and callouts work in Obsidian 1.15.1 on Linux, for a note in a paragraph, a list, a quote, a table and a code block.
+- [x] Paul approves the screenshots (2026-12-26, PR 14).
+- [x] Perf: key delay with 50 highlights in a 10,000 word article. Fails at 100 ms. The slowest key with a highlight is `h`: 29 ms (D22).
 
 ## R6. Add sites
 
 - [x] `a` and `smolreader add <url>` find a feed from a home page or a feed address, and show 5 titles first.
 - [x] Unit: a page that names two feeds, a feed with no entries, a page with no feed, an address that is not a site.
-- [ ] Paul approves the screenshots.
+- [x] Paul approves the screenshots (2026-12-26, PR 12).
 - [ ] Live: Paul adds his four sites and one new blog.
 - [x] Perf: none. It is one request.
 
