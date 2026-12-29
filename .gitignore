@@ -6,3 +6,5 @@ dist/
 .ruff_cache/
 .import_linter_cache/
 spikes/out/
+site/
+.media-check/

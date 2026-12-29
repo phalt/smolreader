@@ -44,7 +44,7 @@ Amends §5.4.
 
 ## D4. No publishing work while the repository is private (Default, 2026-12-25)
 
-Amends §7, §8 (R8). Paul keeps the repository private and does not expect to share it soon.
+Amends §7, §8 (R8). Paul keeps the repository private and does not expect to share it soon. D28 changes this: there is a docs site now.
 
 - v1 has no Zensical site, installer, PyPI release, change log or licence file. The README is the documentation. A GitHub Pages site would be public, also from a private repository.
 - Paul installs with `uv tool install git+ssh://git@github.com/phalt/smolreader`.
@@ -329,6 +329,16 @@ The screen shows each step while an article loads.
 - When the page gives no article and the app uses the feed text (D17), the step is also `Reading the article`.
 - When the app cannot read the page, the reason replaces the steps. `R` starts the steps again.
 - `R` in an open article does not show the steps. The old text stays there (D25).
+
+## D28. The docs site (Decided by Paul, 2026-12-29)
+
+Amends D4. Paul makes the repository public and asked for docs like the ones of smolscribe.
+
+- The docs are in `docs/`, and Zensical builds them. The pages have the reference text that was in the README.
+- The site is at `https://phalt.github.io/smolreader/`, from the `gh-pages` branch, as for zoetty. There is no domain for smolreader. (Default)
+- The screenshots come from `tests/tui/screens.py`, at 100x30. (Default)
+- A change that you can see in the app also changes its page in `docs/`. (Default)
+- The rest of D4 stays: no installer, no PyPI release and no change log.
 
 ## Open questions
 
