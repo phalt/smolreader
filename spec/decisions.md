@@ -44,7 +44,7 @@ Amends §5.4.
 
 ## D4. No publishing work while the repository is private (Default, 2026-12-25)
 
-Amends §7, §8 (R8). Paul keeps the repository private and does not expect to share it soon.
+Amends §7, §8 (R8). Paul keeps the repository private and does not expect to share it soon. D28 changes this: there is a docs site now.
 
 - v1 has no Zensical site, installer, PyPI release, change log or licence file. The README is the documentation. A GitHub Pages site would be public, also from a private repository.
 - Paul installs with `uv tool install git+ssh://git@github.com/phalt/smolreader`.
@@ -310,6 +310,16 @@ Amends §4, §6, §7, D24.
 | 20 sites, 520 articles | 9 | 0.71 s (0.67 to 0.75) | 0.49 s (0.48 to 0.52) |
 
 Median and range in a cloud session with 4 cores, with all sites due for a refresh. The runs before and after alternate. An empty Textual app takes 0.25 s of this. The first article after a start opens 0.03 s later than before. During the first refresh, the slowest key takes 50 ms. Nobody has measured the start on Paul's Mac.
+
+## D28. The docs site (Decided by Paul, 2026-12-29)
+
+Amends D4. Paul makes the repository public and asked for docs like the ones of smolscribe.
+
+- The docs are in `docs/`, and Zensical builds them. The pages have the reference text that was in the README.
+- The site is at `https://phalt.github.io/smolreader/`, from the `gh-pages` branch, as for zoetty. There is no domain for smolreader. (Default)
+- The screenshots come from `tests/tui/screens.py`, at 100x30. (Default)
+- A change that you can see in the app also changes its page in `docs/`. (Default)
+- The rest of D4 stays: no installer, no PyPI release and no change log.
 
 ## Open questions
 
