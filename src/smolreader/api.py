@@ -18,7 +18,7 @@ from smolreader.extract import Cancelled, extract_feed
 from smolreader.fetch import Fetcher
 from smolreader.highlights import placed
 from smolreader.lists import Entry, Listing, Place
-from smolreader.model import Article, Extraction, Site, Story, UrlKey
+from smolreader.model import Article, Extraction, Site, Step, Story, UrlKey
 from smolreader.prose import to_prose
 from smolreader.sites.refresh import is_due, is_same_request, updated
 from smolreader.store.drafts import Draft, Drafts, Link
@@ -185,18 +185,23 @@ class Reader:
         stories = {story.key: story for story in _merged(snapshots, marks)}
         return lists.of_site(snapshots[site_id], stories, marks, self.now())
 
-    def open(self, entry: Entry, cancel: threading.Event | None = None) -> Extraction:
+    def open(
+        self, entry: Entry, cancel: threading.Event | None = None, step: Callable[[Step], None] = lambda step: None
+    ) -> Extraction:
         """The draft of the row, or else what `read` gives. The address of a draft can be one that opens no draft,
         because a page can redirect to an address that it shares with other pages.
         """
         if entry.draft and (draft := self.drafts.load(entry.draft)):
             self.drafts.mark_opened(entry.draft, self.now())
             return draft.article
-        return self.read(entry.url, cancel)
+        return self.read(entry.url, cancel, step)
 
-    def read(self, url: str, cancel: threading.Event | None = None) -> Extraction:
+    def read(
+        self, url: str, cancel: threading.Event | None = None, step: Callable[[Step], None] = lambda step: None
+    ) -> Extraction:
         """Gets the page only when there is no draft. `url` must pass `is_web_url`. Raises Cancelled when you set
-        `cancel`. The key of the article is the key of its draft. Give it to `save`.
+        `cancel`. The key of the article is the key of its draft. Give it to `save`. Calls `step`
+        when each step starts, but not when there is a draft.
         """
         key = url_key(url)
         main = self.events.read().main_key(key)
@@ -208,10 +213,11 @@ class Reader:
 
         cancel = cancel or threading.Event()
         title = story.sightings[0].title if story else ""
-        found, address = pages.get(url, key, title, cancel)
+        found, address = pages.get(url, key, title, cancel, step)
         if isinstance(found, Article):
             return self._opened(found, address, links)
         if feeds := [s.feed_html for s in story.sightings if s.feed_html] if story else []:
+            step("reading")
             from_feed = extract_feed(max(feeds, key=len), key, url, title, cancel)
             if isinstance(from_feed, Article):
                 self.drafts.save_article(from_feed, links, [key])

@@ -115,6 +115,13 @@ def test_a_slow_page_is_unreadable():
     assert time.monotonic() - started < 1
 
 
+# Only Python 3.14.0 can fail this: its communicate() does not send the rest of the input after a timeout.
+def test_a_page_larger_than_the_pipe_loads():
+    body = b"<article>" + f"<p>{WORDS}</p>".encode() * 1000 + b"</article>"
+    assert len(body) > 300_000
+    article(extract(page(body), KEY, threading.Event(), timeout_s=10))
+
+
 def test_cancel_stops_the_child():
     cancel = threading.Event()
     threading.Timer(0.3, cancel.set).start()
