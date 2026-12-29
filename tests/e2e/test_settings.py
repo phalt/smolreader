@@ -56,7 +56,7 @@ def test_change_the_settings_and_start_again(home: Path, web: Web, ollama: FakeO
         term.press("down", "down", "enter")
         assert "› Catppuccin Mocha" in term.text()
         term.press("down", "down", "down")
-        assert background("catppuccin-latte") in term.backgrounds
+        term.wait_for_background(background("catppuccin-latte"))
         term.press("enter", "down", "enter")
         term.wait_for(LONG_MODEL)
         assert fits(term) and "╮" in term.lines()[1]

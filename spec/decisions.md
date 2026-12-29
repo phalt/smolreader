@@ -311,6 +311,25 @@ Amends §4, §6, §7, D24.
 
 Median and range in a cloud session with 4 cores, with all sites due for a refresh. The runs before and after alternate. An empty Textual app takes 0.25 s of this. The first article after a start opens 0.03 s later than before. During the first refresh, the slowest key takes 50 ms. Nobody has measured the start on Paul's Mac.
 
+## D27. How the app shows that an article loads (Default, 2026-12-29)
+
+Amends §5.4, §6, D3, D17.
+
+A thread sends the page to the process that reads it, in one `communicate()` call with no timeout.
+
+- Python 3.14.0 has an error: after a timeout, `communicate()` does not send the rest of the input. The app looks for `Esc` every 0.05 s with such a timeout. So a page that was larger than the pipe did not arrive, and the app said `Cannot read the page` after 60 s. Python 3.14.1 to 3.14.6 do not have the error.
+- The app looks for `Esc` while the thread waits. Tried with a page of 300 KB on Python 3.14.0 and 3.14.6. A temporary file also works, but then a full temporary folder stops the app.
+
+The screen shows each step while an article loads.
+
+- There are two steps: `Getting the page` and `Reading the article`. A step that ended has a `✓`. The step that runs has a spinner and its time in seconds.
+- Smol is above the steps. It looks up while the app gets the page, and it thinks while the app reads the article. When the window is too small, Smol hides.
+- `animate = false` stops the spinner and Smol. The seconds still count.
+- An article that has a draft shows no step, because the app does not get its page.
+- When the page gives no article and the app uses the feed text (D17), the step is also `Reading the article`.
+- When the app cannot read the page, the reason replaces the steps. `R` starts the steps again.
+- `R` in an open article does not show the steps. The old text stays there (D25).
+
 ## D28. The docs site (Decided by Paul, 2026-12-29)
 
 Amends D4. Paul makes the repository public and asked for docs like the ones of smolscribe.

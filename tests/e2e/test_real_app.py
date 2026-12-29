@@ -4,6 +4,7 @@ These tests read the screen, not the state of a widget.
 """
 
 import os
+import re
 import time
 from pathlib import Path
 
@@ -115,12 +116,35 @@ def test_a_bad_site_does_not_stop_the_others(home: Path, web: Web):
         assert "503" in term.lines()[0]
 
 
+def seconds(term: Terminal) -> int:
+    found = re.search(r"Getting the page  (\d+) s$", term.text(), re.MULTILINE)
+    assert found
+    return int(found[1])
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_a_large_page_shows_its_steps_and_loads(home: Path, web: Web, size: tuple[int, int]):
+    web.articles["/2"] = "\n\n".join([ARTICLE] * 100)
+    with start(home, size) as term:
+        ready(term)
+        term.press("enter")
+        term.wait_for("Reading the article  ")
+        assert "✓ Getting the page" in term.text()
+        assert "Esc: back" in term.lines()[-1]
+        term.wait_for("I have shipped the same boring database")
+        assert "Getting the page" not in term.text()
+        assert "Reading the article" not in term.text()
+
+
 def test_a_slow_site_does_not_stop_reading_or_the_exit(home: Path, web: Web):
     web.slow |= {"/feed/paul-writes", "/2"}
     with start(home) as term:
         term.wait_for("All, 11 articles, updating")
         term.press("enter")
-        term.wait_for("Loading")
+        term.wait_for("Getting the page  ")
+        before = seconds(term)
+        term.settle(2, 2)
+        assert seconds(term) > before
         term.press("escape")
         term.wait_for("› " + FIRST)
         term.press("j", "enter")

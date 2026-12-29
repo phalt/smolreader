@@ -15,7 +15,7 @@ import sys
 import termios
 import time
 import unicodedata
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from pathlib import Path
 
 KEYS = {"enter": "\r", "escape": "\x1b", "up": "\x1b[A", "down": "\x1b[B", "right": "\x1b[C", "left": "\x1b[D"}
@@ -99,14 +99,20 @@ class Terminal:
             self.feed(data)
 
     def wait_for(self, text: str, limit: float = 15.0) -> None:
+        self._wait(lambda: text in self.text(), repr(text), limit)
+
+    def wait_for_background(self, colour: tuple[int, ...], limit: float = 15.0) -> None:
+        self._wait(lambda: colour in self.backgrounds, f"The background {colour}", limit)
+
+    def _wait(self, shown: Callable[[], bool], what: str, limit: float) -> None:
         end = time.monotonic() + limit
         while time.monotonic() < end:
             self.settle(0.1, 0.5)
-            if text in self.text():
+            if shown():
                 return
             if self.process.poll() is not None:
                 break
-        raise AssertionError(f"{text!r} is not on the screen:\n{self.text()}")
+        raise AssertionError(f"{what} is not on the screen:\n{self.text()}")
 
     def text(self) -> str:
         return "\n".join(self.lines())
