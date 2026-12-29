@@ -7,8 +7,9 @@ import asyncio
 import os
 import sys
 import tempfile
+import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import replace
 from pathlib import Path
 
@@ -85,10 +86,12 @@ def shot(name: str, size: tuple[int, int]) -> str:
     return f"{name}-{size[0]}x{size[1]}"
 
 
-async def settle(pilot: Pilot) -> None:
-    """Waits for the threads that read files."""
-    for _ in range(4):
+async def settle(pilot: Pilot, others: Collection[threading.Thread]) -> None:
+    """Waits until the app had no thread for 0.4 s. A screen that shows a slow site has one that does not end."""
+    quiet, end = 0, time.monotonic() + 5
+    while quiet < 4 and time.monotonic() < end:
         await pilot.pause(0.1)
+        quiet = 0 if set(threading.enumerate()) - set(others) else quiet + 1
 
 
 async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
@@ -104,13 +107,14 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
         reader = DemoReader(config, data, lambda: NOW)
         reader.page = PAGES.get(name)
         app = ReaderApp(reader)
+        others = threading.enumerate()
         async with app.run_test(size=size, notifications=True) as pilot:
-            await settle(pilot)
+            await settle(pilot, others)
             for key in keys:
                 await pilot.press(key)
                 for box in (*app.screen.query(Input), *app.screen.query(TextArea)):
                     box.cursor_blink = False
-                await settle(pilot)
+                await settle(pilot, others)
             path = out / f"{shot(name, size)}.svg"
             path.write_text(glyphs_to_shapes(app.export_screenshot(title="smolreader")), encoding="utf-8")
     print(path)
