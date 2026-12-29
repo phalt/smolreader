@@ -28,6 +28,7 @@ Paul wants every build task to use the pstack `poteto-mode` skill. Only Paul can
 - `uv run python -m tests.e2e.key_delay` measures the key delay in the real app.
 - `tests/e2e/` runs the real command in a pseudo-terminal, with a web server on this computer.
 - `uv run spikes/<name>.py` runs a throwaway spike with its own inline dependencies.
+- `SETUP.md` is the one-time setup runbook for the rules of the `main` branch on GitHub. Run it with `rundot`.
 
 ## Rules
 
