@@ -1,6 +1,6 @@
 # smolreader
 
-A small TUI reader for RSS feeds and article sites. Personal tool for Paul's Mac. The repository is private.
+A small TUI reader for RSS feeds and article sites. Personal tool for Paul's Mac.
 
 Read `spec/decisions.md` first, then `spec/plan.md`. `spec/handoff.md` is the original brief. Where they differ, `decisions.md` wins.
 
