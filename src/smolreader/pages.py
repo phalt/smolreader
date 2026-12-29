@@ -1,20 +1,25 @@
 """Gets an article from its page. Stores nothing."""
 
 import threading
+from collections.abc import Callable
 
 from smolreader.extract import extract, main_address
 from smolreader.fetch import Fetcher, FetchFailed, NotModified, Page
-from smolreader.model import Article, Extraction, NoArticle, UrlKey
+from smolreader.model import Article, Extraction, NoArticle, Step, UrlKey
 
 
-def get(url: str, key: UrlKey, title: str, cancel: threading.Event) -> tuple[Extraction, str | None]:
+def get(
+    url: str, key: UrlKey, title: str, cancel: threading.Event, step: Callable[[Step], None] = lambda step: None
+) -> tuple[Extraction, str | None]:
     """The article, and the address that its page gives for itself. `title` is for a page that does not name itself.
     Raises Cancelled when you set `cancel`.
     """
+    step("getting")
     with Fetcher() as fetcher:
         fetched = fetcher.get(url)
     match fetched:
         case Page() as page:
+            step("reading")
             found = extract(page, key, cancel, title=title)
             return found, main_address(page, url) if isinstance(found, Article) else None
         case FetchFailed(reason):

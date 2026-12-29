@@ -29,6 +29,8 @@ SCREENS: dict[str, tuple[Sequence[str], bool]] = {
     "list": ([], False),
     "sites": (["left", "down", "down", "down", "down", "down", "down"], False),
     "find": (["slash", *"tiny"], False),
+    "loading-getting": (["enter"], False),
+    "loading-reading": (["down", "down", "enter"], False),
     "article": (["down", "enter"], False),
     "article-end": (["down", "enter", "j", "j", "j", "j", "j", "j"], False),
     "article-notes": (["down", "enter"], True),

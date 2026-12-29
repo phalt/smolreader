@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlsplit
@@ -139,14 +140,18 @@ def _run_child(request: bytes, cancel: threading.Event, timeout_s: float) -> byt
     deadline = time.monotonic() + timeout_s
     # Without -I, Python can import a json.py from the folder that you are in.
     command = [sys.executable, "-I", "-m", "smolreader.extract"]
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
-        unsent: bytes | None = request
+    with (
+        subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child,
+        ThreadPoolExecutor(1) as pool,
+    ):
+        # In a thread, because communicate() with a timeout loses the rest of the input on Python 3.14.0.
+        output = pool.submit(child.communicate, request)
         try:
             while True:
                 try:
-                    return child.communicate(unsent, timeout=_POLL_S)[0]
-                except subprocess.TimeoutExpired:
-                    unsent = None
+                    return output.result(_POLL_S)[0]
+                except TimeoutError:
+                    pass
                 if cancel.is_set():
                     raise Cancelled
                 if time.monotonic() > deadline:

@@ -62,6 +62,8 @@ class NoArticle:
 
 Extraction = Article | NoArticle
 
+Step = Literal["getting", "reading"]
+
 
 @dataclass(frozen=True)
 class Highlight:

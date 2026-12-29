@@ -1,13 +1,14 @@
 """Made-up sites, stories and one article with every kind of block. The app tests and the screenshots use them."""
 
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from smolreader.adding import Found, NotFound
 from smolreader.api import Reader
 from smolreader.fetch import Page
-from smolreader.model import Article, Assist, Extraction, Highlight, NoArticle, Sighting, Site
+from smolreader.model import Article, Assist, Extraction, Highlight, NoArticle, Sighting, Site, Step
 from smolreader.store.drafts import Drafts, Link
 from smolreader.store.events import EventLog
 from smolreader.store.snapshots import Snapshot, SnapshotStore
@@ -162,10 +163,26 @@ NEW_SITES = {
 }
 
 
+STEPS_OF_STUCK_ARTICLES: dict[str, tuple[Step, ...]] = {
+    STORIES[2][1]: ("getting",),
+    STORIES[9][1]: ("getting", "reading"),
+}
+
+
 class DemoReader(Reader):
     gate = threading.Event()
     page: Article | None = None
     """What `R` gets. None never comes."""
+
+    def read(
+        self, url: str, cancel: threading.Event | None = None, step: Callable[[Step], None] = lambda step: None
+    ) -> Extraction:
+        if url not in STEPS_OF_STUCK_ARTICLES:
+            return super().read(url, cancel, step)
+        for each in STEPS_OF_STUCK_ARTICLES[url]:
+            step(each)
+        self.gate.wait(5)
+        return NoArticle("unreachable")
 
     def get_again(self, article: Article, cancel: threading.Event) -> Extraction:
         if self.page is None:

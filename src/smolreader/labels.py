@@ -2,6 +2,10 @@
 
 from datetime import date, datetime
 
+from smolreader.model import Step
+
+STEPS: dict[Step, str] = {"getting": "Getting the page", "reading": "Reading the article"}
+
 NO_ARTICLE = {
     "unreachable": "No reply",
     "blocked": "Blocked",
