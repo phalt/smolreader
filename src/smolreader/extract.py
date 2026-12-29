@@ -9,6 +9,7 @@ import re
 import signal
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from datetime import datetime
@@ -139,20 +140,23 @@ def _run_child(request: bytes, cancel: threading.Event, timeout_s: float) -> byt
     deadline = time.monotonic() + timeout_s
     # Without -I, Python can import a json.py from the folder that you are in.
     command = [sys.executable, "-I", "-m", "smolreader.extract"]
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
-        unsent: bytes | None = request
-        try:
-            while True:
-                try:
-                    return child.communicate(unsent, timeout=_POLL_S)[0]
-                except subprocess.TimeoutExpired:
-                    unsent = None
-                if cancel.is_set():
-                    raise Cancelled
-                if time.monotonic() > deadline:
-                    raise TimeoutError
-        finally:
-            child.kill()
+    # A file and not a pipe, because Python 3.14.0 does not send the rest of the input after a timeout.
+    with tempfile.TemporaryFile() as stdin:
+        stdin.write(request)
+        stdin.seek(0)
+        with subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
+            try:
+                while True:
+                    try:
+                        return child.communicate(timeout=_POLL_S)[0]
+                    except subprocess.TimeoutExpired:
+                        pass
+                    if cancel.is_set():
+                        raise Cancelled
+                    if time.monotonic() > deadline:
+                        raise TimeoutError
+            finally:
+                child.kill()
 
 
 def _date(text: str) -> str:
