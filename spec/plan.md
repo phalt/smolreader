@@ -39,7 +39,7 @@ Paul can use the app every day after R4: refresh, read, save. The plan was to us
 
 ## R0. Repository
 
-- [x] `main` exists and is the default branch. The repository is private.
+- [x] `main` exists and is the default branch.
 - [x] `make check` passes: ruff, ty, import-linter, pytest. The import contract fails on a probe `import httpx`.
 - [x] `uv run smolreader --version` prints `smolreader 0.0.0`.
 - [x] CI is green on the PR (PR 1).
