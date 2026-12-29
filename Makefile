@@ -38,7 +38,7 @@ docs-media: ## Make the docs screenshots again
 docs-media-check: ## Fail if a docs screenshot is out of date
 	rm -rf .media-check
 	$(screens) .media-check > /dev/null
-	diff -rq docs/screens .media-check || (echo "Screenshots are out of date. Run: make docs-media" && exit 1)
+	diff -rq docs/screens .media-check || (diff -r docs/screens .media-check | cut -c 1-300 | head -40; echo "Screenshots are out of date. Run: make docs-media"; exit 1)
 	rm -rf .media-check
 
 docs-serve: ## Run a local documentation server
