@@ -1,8 +1,13 @@
-"""Saves an SVG of each screen at three sizes: `python -m tests.tui.screens OUT`. The data is from tests/demo.py."""
+"""Saves an SVG of each screen at three sizes: `python -m tests.tui.screens OUT`. The data is from tests/demo.py.
+
+`python -m tests.tui.screens OUT list-100x30 tags-80x24` saves only those files.
+"""
 
 import asyncio
+import os
 import sys
 import tempfile
+import time
 from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -76,6 +81,10 @@ PAGES = {
 }
 
 
+def shot(name: str, size: tuple[int, int]) -> str:
+    return f"{name}-{size[0]}x{size[1]}"
+
+
 async def settle(pilot: Pilot) -> None:
     """Waits for the threads that read files."""
     for _ in range(4):
@@ -102,16 +111,20 @@ async def shoot(name: str, size: tuple[int, int], out: Path) -> None:
                 for box in (*app.screen.query(Input), *app.screen.query(TextArea)):
                     box.cursor_blink = False
                 await settle(pilot)
-            path = out / f"{name}-{size[0]}x{size[1]}.svg"
+            path = out / f"{shot(name, size)}.svg"
             path.write_text(glyphs_to_shapes(app.export_screenshot(title="smolreader")), encoding="utf-8")
     print(path)
 
 
-async def main(out: Path) -> None:
+async def main(out: Path, only: Sequence[str]) -> None:
+    if unknown := set(only) - {shot(name, size) for name in SCREENS for size in SIZES}:
+        sys.exit(f"Unknown: {', '.join(sorted(unknown))}")
     out.mkdir(parents=True, exist_ok=True)
     for name in SCREENS:  # All apps in a process share one theme and one Smol.
-        await asyncio.gather(*(shoot(name, size, out) for size in SIZES))
+        await asyncio.gather(*(shoot(name, size, out) for size in SIZES if not only or shot(name, size) in only))
 
 
 if __name__ == "__main__":
-    asyncio.run(main(Path(sys.argv[1])))
+    os.environ["TZ"] = "UTC"  # The title bar shows the local time.
+    time.tzset()
+    asyncio.run(main(Path(sys.argv[1]), sys.argv[2:]))

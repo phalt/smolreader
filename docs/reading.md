@@ -1,6 +1,6 @@
 # Read an article
 
-Press `Enter` on an article to read it. smolreader gets the page, removes the parts that are not the article, such as menus, and shows the text. Some menus can remain. An image shows as its description, for example `[image: A server on a shelf]`.
+Press `Enter` on an article to read it. smolreader gets the page, removes the parts that are not the article, such as menus, and shows the text. Some menus can remain. While the article loads, the screen shows the step that runs and its time. An image shows as its description, for example `[image: A server on a shelf]`.
 
 ![The end of an article, with a quote, a table and code](screens/article-end-100x30.svg)
 

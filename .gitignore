@@ -7,3 +7,4 @@ dist/
 .import_linter_cache/
 spikes/out/
 site/
+.media-check/
