@@ -9,9 +9,9 @@ import re
 import signal
 import subprocess
 import sys
-import tempfile
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urljoin, urlsplit
@@ -140,23 +140,24 @@ def _run_child(request: bytes, cancel: threading.Event, timeout_s: float) -> byt
     deadline = time.monotonic() + timeout_s
     # Without -I, Python can import a json.py from the folder that you are in.
     command = [sys.executable, "-I", "-m", "smolreader.extract"]
-    # A file and not a pipe, because Python 3.14.0 does not send the rest of the input after a timeout.
-    with tempfile.TemporaryFile() as stdin:
-        stdin.write(request)
-        stdin.seek(0)
-        with subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child:
-            try:
-                while True:
-                    try:
-                        return child.communicate(timeout=_POLL_S)[0]
-                    except subprocess.TimeoutExpired:
-                        pass
-                    if cancel.is_set():
-                        raise Cancelled
-                    if time.monotonic() > deadline:
-                        raise TimeoutError
-            finally:
-                child.kill()
+    with (
+        subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as child,
+        ThreadPoolExecutor(1) as pool,
+    ):
+        # In a thread, because communicate() with a timeout loses the rest of the input on Python 3.14.0.
+        output = pool.submit(child.communicate, request)
+        try:
+            while True:
+                try:
+                    return output.result(_POLL_S)[0]
+                except TimeoutError:
+                    pass
+                if cancel.is_set():
+                    raise Cancelled
+                if time.monotonic() > deadline:
+                    raise TimeoutError
+        finally:
+            child.kill()
 
 
 def _date(text: str) -> str:

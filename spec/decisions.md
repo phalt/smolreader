@@ -315,10 +315,10 @@ Median and range in a cloud session with 4 cores, with all sites due for a refre
 
 Amends §5.4, §6, D3, D17.
 
-The process that reads a page gets the page in a temporary file, not through a pipe.
+A thread sends the page to the process that reads it, in one `communicate()` call with no timeout.
 
 - Python 3.14.0 has an error: after a timeout, `communicate()` does not send the rest of the input. The app looks for `Esc` every 0.05 s with such a timeout. So a page that was larger than the pipe did not arrive, and the app said `Cannot read the page` after 60 s. Python 3.14.1 to 3.14.6 do not have the error.
-- With a file there is nothing to send again. Tried with a page of 300 KB on Python 3.14.0 and 3.14.6. The system deletes the file when the process stops.
+- The app looks for `Esc` while the thread waits. Tried with a page of 300 KB on Python 3.14.0 and 3.14.6. A temporary file also works, but then a full temporary folder stops the app.
 
 The screen shows each step while an article loads.
 
