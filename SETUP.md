@@ -1,6 +1,6 @@
 ---
 title: Set up the smolreader repository
-description: One-time setup for the rules of the main branch on GitHub.
+description: One-time setup for the rules of the main branch on GitHub, and for the docs site.
 ---
 
 # Setting up smolreader
@@ -62,4 +62,40 @@ else
   printf 'smolscribe:\n%s\n\nsmolreader:\n%s\n' "$want" "$have"
   exit 1
 fi
+```
+
+## Turn on the docs site
+
+The `deploy-docs` workflow runs `make deploy-docs` on each push to `main`. It pushes the built docs to the `gh-pages` branch. This step tells GitHub Pages to serve that branch at `https://phalt.github.io/smolreader/`. You can run it again.
+
+The site is public. GitHub Pages on a private repository needs GitHub Pro.
+
+```sh run
+set -eu
+pages=repos/phalt/smolreader/pages
+
+if ! gh api repos/phalt/smolreader/branches/gh-pages --silent; then
+  echo "No gh-pages branch. Wait for the deploy-docs workflow, then run this step again."
+  exit 1
+fi
+if gh api "$pages" --silent 2>/dev/null; then
+  gh api -X PUT "$pages" -f 'source[branch]=gh-pages' -f 'source[path]=/'
+else
+  gh api -X POST "$pages" -f 'source[branch]=gh-pages' -f 'source[path]=/' --silent
+fi
+```
+
+The first build takes some minutes. This step waits for the site for up to 10 minutes:
+
+```sh run
+site=https://phalt.github.io/smolreader/
+for _ in $(seq 60); do
+  if curl -fsSI -o /dev/null "$site" 2>/dev/null; then
+    echo "The site is live: $site"
+    exit 0
+  fi
+  sleep 10
+done
+echo "The site is not live after 10 minutes. See https://github.com/phalt/smolreader/actions"
+exit 1
 ```
