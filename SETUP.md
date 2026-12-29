@@ -85,8 +85,17 @@ else
 fi
 ```
 
-The first build takes some minutes. Then this step shows `HTTP/2 200`:
+The first build takes some minutes. This step waits for the site for up to 10 minutes:
 
 ```sh run
-curl -fsSI https://phalt.github.io/smolreader/ | head -n 1
+site=https://phalt.github.io/smolreader/
+for _ in $(seq 60); do
+  if curl -fsSI -o /dev/null "$site" 2>/dev/null; then
+    echo "The site is live: $site"
+    exit 0
+  fi
+  sleep 10
+done
+echo "The site is not live after 10 minutes. See https://github.com/phalt/smolreader/actions"
+exit 1
 ```
