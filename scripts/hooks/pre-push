@@ -1,11 +1,11 @@
 #!/bin/sh
-# Runs `make check` on the commits that you push. A tag or a delete has no new code.
+# Runs `make check` on the commits that you push. A tag, a delete or a gh-pages push has no new code.
 set -e
 
 head=$(git rev-parse HEAD)
 needed=
 while read -r _local_ref local_sha remote_ref _remote_sha; do
-    case "$remote_ref" in refs/tags/*) continue ;; esac
+    case "$remote_ref" in refs/tags/* | refs/heads/gh-pages) continue ;; esac
     case "$local_sha" in *[!0]*) ;; *) continue ;; esac  # a delete
     if [ "$local_sha" != "$head" ]; then
         echo "pre-push: switch to the branch that you push first. make check tests the working tree." >&2
