@@ -3,6 +3,8 @@ name = "smolreader"
 version = "0.0.0"
 description = "Tiny TUI reader for the sites you follow. Highlight, take notes, and keep articles as Markdown."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.14"
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [

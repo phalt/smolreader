@@ -25,7 +25,7 @@
 
 ## Install
 
-You need [uv](https://docs.astral.sh/uv/). It gets Python 3.14 if you do not have it.
+You need [uv](https://docs.astral.sh/uv/). uv downloads Python 3.14 if you do not have it.
 
 ```sh
 uv tool install git+https://github.com/phalt/smolreader
@@ -38,11 +38,13 @@ smolreader add lobste.rs
 smolreader
 ```
 
-smolreader is made for a Mac. The tests also run on Linux. To get a new version, run `uv tool upgrade smolreader`.
+smolreader is made for macOS. The tests run on Linux.
 
-## From feed to vault
+To get a new version, run `uv tool upgrade smolreader`.
 
-**Follow.** Press `a` and give the address of a site. smolreader finds its RSS or Atom feed. All your sites go in one list, and an article that is on two sites shows once.
+## How it works
+
+**Follow.** Press `a` and give the address of a site. smolreader finds the RSS or Atom feed of the site. One list shows the articles of all your sites. An article that is on two sites shows once.
 
 <img src="docs/screens/list-100x30.svg" alt="The list of articles, with the sites at the side">
 
@@ -59,15 +61,15 @@ smolreader is made for a Mac. The tests also run on Linux. To get a new version,
 | `l` | Put the article in Later, or take it out. |
 | `?` | Show all the keys. |
 
-**Summarise.** Press `t` to get [a summary and tags](https://phalt.github.io/smolreader/summary/) from a local [Ollama](https://ollama.com) model. This is optional.
+**Summarise.** Press `t` to get [a summary and tags](https://phalt.github.io/smolreader/summary/) from a local [Ollama](https://ollama.com) model. Every other feature works without Ollama.
 
 <img src="docs/screens/summary-100x30.svg" alt="An article with a summary at the top">
 
-**Save.** Press `s`. smolreader writes a Markdown note to your Obsidian vault, or to a different folder. It never changes a file that you edited, except to add new notes at the end.
+**Save.** Press `s`. smolreader writes a Markdown note to your Obsidian vault, or to a different folder. When you edit that file and save the article again, smolreader adds the new notes at the end and changes nothing else.
 
 ## What you keep
 
-The note has the full article, so you still have the text when the page is gone:
+The note has the full article, so you keep the text when the site removes the page. A shortened example:
 
 ```markdown
 ---
@@ -97,19 +99,19 @@ I have shipped the same boring database for nine years. ==Writes from many machi
 > Steal this for the queue design.
 ```
 
-A [template](https://phalt.github.io/smolreader/templates/) sets the layout.
+A [template](https://phalt.github.io/smolreader/templates/) sets the layout of the note.
 
-## Built for you
+## Features
 
-- **Private.** No account and no telemetry. smolreader contacts only your sites, the pages that you open, and your Ollama address. See [Privacy](https://phalt.github.io/smolreader/privacy/).
+- **Private.** There is no account and no telemetry. smolreader contacts only your sites, the pages that you open, and your Ollama address. See [Privacy](https://phalt.github.io/smolreader/privacy/).
 - **Plain files.** Your sites, settings and notes are text files that you can edit. There is no database. See [Files](https://phalt.github.io/smolreader/files/).
-- **Polite.** It asks each site at most once in 10 minutes, and gets an article only when you open or save it.
-- **Your colours.** Select a [theme](https://phalt.github.io/smolreader/themes/) or make your own. The theme files also work in [smolscribe](https://github.com/phalt/smolscribe).
-- **In your scripts.** `smolreader list --json` prints the articles, and `smolreader save <url>` saves one. See [Commands](https://phalt.github.io/smolreader/cli/).
+- **Few requests.** smolreader asks each site at most once in 10 minutes. It gets an article only when you open or save it.
+- **Themes.** Select a [theme](https://phalt.github.io/smolreader/themes/) or make your own. The theme files also work in [smolscribe](https://github.com/phalt/smolscribe).
+- **Commands for scripts.** `smolreader list --json` prints the articles, and `smolreader save <url>` saves one. See [Commands](https://phalt.github.io/smolreader/cli/).
 
 ## Meet Smol
 
-Smol reads while you read, as a blob, a cat or an octopus. You can also give Smol a hat.
+Smol is the mascot, and reads a book beside your list. In the settings, you can make Smol a blob, a cat or an octopus. You can also change the colour and add an item, such as a crown.
 
 <img src="docs/screens/settings-item-100x30.svg" alt="The settings, with a list of items for Smol to wear">
 
