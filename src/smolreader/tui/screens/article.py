@@ -110,7 +110,7 @@ class ArticleScreen(SummaryKeys, AgainKeys):
         return page_of(draft or Draft(found), parsed(found))
 
     def _begin(self, step: Step) -> None:
-        if self.cancel.is_set():
+        if self.cancel.is_set() or not self.is_attached:
             return
         if self.steps:
             self.steps.begin(step)
