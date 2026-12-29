@@ -1,4 +1,5 @@
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from smolreader import labels
 from smolreader.api import Reader
 from smolreader.highlights import Range, around, touched, with_note, with_parts, without
 from smolreader.lists import Entry
-from smolreader.model import Highlight, NoArticle
+from smolreader.model import Highlight, NoArticle, Step
 from smolreader.store.drafts import Draft
 from smolreader.tui.page import Page, page_of, parsed, title_line
 from smolreader.tui.screens.again import AgainKeys
@@ -20,6 +21,7 @@ from smolreader.tui.screens.confirm import ConfirmScreen
 from smolreader.tui.screens.open import Doubtful
 from smolreader.tui.screens.summary import SummaryKeys
 from smolreader.tui.widgets.keybar import KeyBar
+from smolreader.tui.widgets.loading import Loading
 from smolreader.tui.widgets.notes import NotesPanel
 from smolreader.tui.widgets.reading import Cursor, ReadingView
 from smolreader.tui.widgets.smol import Face
@@ -51,6 +53,7 @@ class ArticleScreen(SummaryKeys, AgainKeys):
         self.cancel = threading.Event()
         self.failed = False
         """The app could not read the page."""
+        self.steps: Loading | None = None
         self.writing_on: str | None = None
         """The ID of the highlight whose note is in the box, or None for the general note."""
         self.unkept: Timer | None = None
@@ -87,34 +90,49 @@ class ArticleScreen(SummaryKeys, AgainKeys):
     def _open(self) -> None:
         self.failed = False
         self.face.set_mood("looking_up")
-        message = self.query_one("#message", Static)
-        message.update("Loading")
-        message.display = True
-        self.main.in_background(self._read, self._show)
+        self.query_one("#message").display = False
+        main = self.main
+
+        def step(started: Step) -> None:
+            main.call_later(self._begin, started)
+
+        main.in_background(lambda: self._read(step), self._show)
 
     def open_again(self) -> None:
         if self.failed:
             self._open()
 
-    def _read(self) -> Page | NoArticle:
-        found = self.reader.open(self._entry, self.cancel)
+    def _read(self, step: Callable[[Step], None]) -> Page | NoArticle:
+        found = self.reader.open(self._entry, self.cancel, step)
         if isinstance(found, NoArticle):
             return found
         draft = self.reader.drafts.load(found.key)
         return page_of(draft or Draft(found), parsed(found))
 
+    def _begin(self, step: Step) -> None:
+        if self.cancel.is_set():
+            return
+        if self.steps:
+            self.steps.begin(step)
+        else:
+            self.steps = Loading(step)
+            self.query_one("#body").mount(self.steps, before=0)
+
     def _show(self, result: Page | NoArticle) -> None:
         if self.cancel.is_set():
             return
         self.face.set_mood("reading")
-        message = self.query_one("#message", Static)
+        if self.steps:
+            self.steps.remove()
+            self.steps = None
         if isinstance(result, NoArticle):
+            message = self.query_one("#message", Static)
             message.update(f"{labels.NO_ARTICLE[result.reason]}\n\nR: get again  o: browser")
+            message.display = True
             self.failed = True
             return
         self.page = result
         self.mark_opened(self._entry)
-        message.display = False
         self.show_page()
 
     def show_page(self) -> None:

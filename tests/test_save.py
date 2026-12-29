@@ -117,7 +117,9 @@ def test_a_page_with_no_article_gives_the_reason(site, reader, tmp_path):
 
 def test_the_feed_text_replaces_a_page_with_no_article(site, follow):
     reader = follow(("/short", FEED_HTML), ("/missing", "<p>Read more</p>"), ("/enough", FEED_HTML))
-    found = reader.read(f"{site}/short")
+    steps = []
+    found = reader.read(f"{site}/short", step=steps.append)
+    assert [*dict.fromkeys(steps)] == ["getting", "reading"]
     assert isinstance(found, Article)
     assert (found.title, found.url, found.markdown) == ("From the feed", f"{site}/short", ("feed " * 60).strip())
     assert reader.read(f"{site}/missing") == NoArticle("blocked")

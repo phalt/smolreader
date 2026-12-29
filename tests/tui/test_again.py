@@ -346,7 +346,7 @@ def test_a_page_that_the_app_could_not_read(
         await until(pilot, lambda: message(pilot) == "Blocked\n\nR: get again  o: browser")
         gate.clear()
         await pilot.press("R", "R")
-        assert message(pilot) == "Loading"
+        assert not pilot.app.screen.query_one("#message").display
         gate.set()
         await until(pilot, lambda: message(pilot).startswith("No reply"))
         assert len(asked) == 2
